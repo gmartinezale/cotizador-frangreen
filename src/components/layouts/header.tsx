@@ -1,9 +1,16 @@
 "use client";
 
-import { ArrowLeftOnRectangleIcon, Bars3Icon, SunIcon, MoonIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import {
+  ArrowLeftOnRectangleIcon,
+  Bars3Icon,
+  SunIcon,
+  MoonIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/solid";
 import { Button } from "@heroui/react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
+import Link from "next/link";
 import { useActionState } from "react";
 import { logout } from "@/lib/actions";
 import { useEffect, useState } from "react";
@@ -15,7 +22,12 @@ interface IHeaderProps {
   mobileOpen?: boolean;
 }
 
-export default function Header({ setToggleOpen, toggleOpen, setMobileOpen, mobileOpen }: IHeaderProps) {
+export default function Header({
+  setToggleOpen,
+  toggleOpen,
+  setMobileOpen,
+  mobileOpen,
+}: IHeaderProps) {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
   const [state, dispatch] = useActionState(logout, undefined);
@@ -51,7 +63,7 @@ export default function Header({ setToggleOpen, toggleOpen, setMobileOpen, mobil
             >
               <Bars3Icon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
             </Button>
-            
+
             {/* Mobile sidebar toggle */}
             <Button
               isIconOnly
@@ -67,7 +79,7 @@ export default function Header({ setToggleOpen, toggleOpen, setMobileOpen, mobil
               )}
             </Button>
 
-            <a href="/admin/" className="flex items-center gap-2">
+            <Link href="/admin/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg overflow-hidden">
                 <Image
                   src="/logo.png"
@@ -80,7 +92,7 @@ export default function Header({ setToggleOpen, toggleOpen, setMobileOpen, mobil
               <span className="text-xl font-bold whitespace-nowrap text-gray-900 dark:text-white hidden sm:block">
                 Cotizador Fran Green
               </span>
-            </a>
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">

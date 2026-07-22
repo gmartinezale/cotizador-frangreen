@@ -66,17 +66,26 @@ describe("isValidObjectId", () => {
 // ---------------------------------------------------------------------------
 describe("getClientIP", () => {
   it("prefers x-real-ip over x-forwarded-for", async () => {
-    mockHeadersMap({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9, 8.8.8.8" });
+    mockHeadersMap({
+      "x-real-ip": "1.2.3.4",
+      "x-forwarded-for": "9.9.9.9, 8.8.8.8",
+    });
     expect(await getClientIP()).toBe("1.2.3.4");
   });
 
   it("falls back to the first IP in x-forwarded-for when x-real-ip is absent", async () => {
-    mockHeadersMap({ "x-real-ip": null, "x-forwarded-for": "5.5.5.5, 6.6.6.6" });
+    mockHeadersMap({
+      "x-real-ip": null,
+      "x-forwarded-for": "5.5.5.5, 6.6.6.6",
+    });
     expect(await getClientIP()).toBe("5.5.5.5");
   });
 
   it("trims whitespace from x-forwarded-for entries", async () => {
-    mockHeadersMap({ "x-real-ip": null, "x-forwarded-for": "  203.0.113.1 , 10.0.0.1" });
+    mockHeadersMap({
+      "x-real-ip": null,
+      "x-forwarded-for": "  203.0.113.1 , 10.0.0.1",
+    });
     expect(await getClientIP()).toBe("203.0.113.1");
   });
 
@@ -87,7 +96,10 @@ describe("getClientIP", () => {
 
   it("prevents IP spoofing: x-real-ip (Vercel-injected) wins over spoofed x-forwarded-for", async () => {
     // Attacker injects a fake IP as first entry, but x-real-ip is authoritative
-    mockHeadersMap({ "x-real-ip": "203.0.113.5", "x-forwarded-for": "1.1.1.1, 203.0.113.5" });
+    mockHeadersMap({
+      "x-real-ip": "203.0.113.5",
+      "x-forwarded-for": "1.1.1.1, 203.0.113.5",
+    });
     expect(await getClientIP()).toBe("203.0.113.5");
   });
 });
@@ -119,12 +131,18 @@ describe("validateOrigin", () => {
   });
 
   it("blocks CSRF: origin is a subdomain of the host", async () => {
-    expect(await validateOrigin(makeReq("https://attacker.example.com"))).toBe(false);
+    expect(await validateOrigin(makeReq("https://attacker.example.com"))).toBe(
+      false,
+    );
   });
 
   it("allows localhost origin in development", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    expect(await validateOrigin(makeReq("http://localhost:3000", "http://localhost:3000/api"))).toBe(true);
+    expect(
+      await validateOrigin(
+        makeReq("http://localhost:3000", "http://localhost:3000/api"),
+      ),
+    ).toBe(true);
     vi.unstubAllEnvs();
   });
 
@@ -137,7 +155,11 @@ describe("validateOrigin", () => {
   it("allows origin that matches BASE_URL env var", async () => {
     vi.stubEnv("BASE_URL", "https://myapp.vercel.app");
     // Request URL has a different host, but BASE_URL matches the origin
-    expect(await validateOrigin(makeReq("https://myapp.vercel.app", "https://other.com/api"))).toBe(true);
+    expect(
+      await validateOrigin(
+        makeReq("https://myapp.vercel.app", "https://other.com/api"),
+      ),
+    ).toBe(true);
     vi.unstubAllEnvs();
   });
 
@@ -155,30 +177,50 @@ describe("checkRateLimit", () => {
   });
 
   it("allows the request when count is within the limit", async () => {
-    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({ count: 3 } as never);
-    const result = await checkRateLimit("test:1.2.3.4", { windowMs: 60000, maxRequests: 5 });
+    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({
+      count: 3,
+    } as never);
+    const result = await checkRateLimit("test:1.2.3.4", {
+      windowMs: 60000,
+      maxRequests: 5,
+    });
     expect(result.success).toBe(true);
     expect(result.remaining).toBe(2);
   });
 
   it("blocks the request once count exceeds the limit (count > maxRequests)", async () => {
     // maxRequests:5 allows requests 1-5 (count<=5 succeeds); count=6 is the first blocked
-    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({ count: 6 } as never);
-    const result = await checkRateLimit("test:1.2.3.4", { windowMs: 60000, maxRequests: 5 });
+    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({
+      count: 6,
+    } as never);
+    const result = await checkRateLimit("test:1.2.3.4", {
+      windowMs: 60000,
+      maxRequests: 5,
+    });
     expect(result.success).toBe(false);
     expect(result.remaining).toBe(0);
   });
 
   it("blocks when count exceeds the limit", async () => {
-    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({ count: 10 } as never);
-    const result = await checkRateLimit("test:1.2.3.4", { windowMs: 60000, maxRequests: 5 });
+    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({
+      count: 10,
+    } as never);
+    const result = await checkRateLimit("test:1.2.3.4", {
+      windowMs: 60000,
+      maxRequests: 5,
+    });
     expect(result.success).toBe(false);
     expect(result.remaining).toBe(0);
   });
 
   it("uses atomic upsert with the correct identifier key", async () => {
-    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({ count: 1 } as never);
-    await checkRateLimit("login:192.168.1.1", { windowMs: 60000, maxRequests: 5 });
+    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({
+      count: 1,
+    } as never);
+    await checkRateLimit("login:192.168.1.1", {
+      windowMs: 60000,
+      maxRequests: 5,
+    });
     expect(RateLimitModel.findOneAndUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ key: "login:192.168.1.1" }),
       expect.objectContaining({ $inc: { count: 1 } }),
@@ -187,7 +229,9 @@ describe("checkRateLimit", () => {
   });
 
   it("uses different window configs independently", async () => {
-    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({ count: 1 } as never);
+    vi.mocked(RateLimitModel.findOneAndUpdate).mockResolvedValueOnce({
+      count: 1,
+    } as never);
     await checkRateLimit("api:test", { windowMs: 30000, maxRequests: 3 });
     const call = vi.mocked(RateLimitModel.findOneAndUpdate).mock.calls[0];
     // resetAt should be approximately 30s from now
@@ -201,7 +245,10 @@ describe("checkRateLimit", () => {
       new Error("DB connection failed"),
     );
     // With in-memory fallback, first request should succeed
-    const result = await checkRateLimit("fallback:1.2.3.4", { windowMs: 60000, maxRequests: 10 });
+    const result = await checkRateLimit("fallback:1.2.3.4", {
+      windowMs: 60000,
+      maxRequests: 10,
+    });
     expect(result.success).toBe(true);
   });
 });

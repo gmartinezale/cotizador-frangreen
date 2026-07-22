@@ -18,7 +18,7 @@ export function isValidObjectId(id: string): boolean {
 export function invalidIdResponse() {
   return new Response(
     JSON.stringify({ success: false, message: "ID inválido" }),
-    { status: 400 }
+    { status: 400 },
   );
 }
 
@@ -28,7 +28,7 @@ export function invalidIdResponse() {
 export function unauthorizedResponse() {
   return new Response(
     JSON.stringify({ success: false, message: "No autorizado" }),
-    { status: 401 }
+    { status: 401 },
   );
 }
 
@@ -37,8 +37,11 @@ export function unauthorizedResponse() {
  */
 export function rateLimitResponse() {
   return new Response(
-    JSON.stringify({ success: false, message: "Demasiadas solicitudes. Intenta de nuevo más tarde." }),
-    { status: 429 }
+    JSON.stringify({
+      success: false,
+      message: "Demasiadas solicitudes. Intenta de nuevo más tarde.",
+    }),
+    { status: 429 },
   );
 }
 
@@ -75,9 +78,13 @@ export async function validateOrigin(request: Request): Promise<boolean> {
     } catch {
       appUrlHost = null;
     }
-    const allowedHosts = [requestHost, appUrlHost, process.env.VERCEL_URL].filter(Boolean);
+    const allowedHosts = [
+      requestHost,
+      appUrlHost,
+      process.env.VERCEL_URL,
+    ].filter(Boolean);
 
-    return allowedHosts.some(h => h && originUrl.host === h);
+    return allowedHosts.some((h) => h && originUrl.host === h);
   } catch {
     return false;
   }
@@ -101,7 +108,7 @@ export interface RateLimitConfig {
  */
 export async function checkRateLimit(
   identifier: string,
-  config: RateLimitConfig = { windowMs: 60000, maxRequests: 10 }
+  config: RateLimitConfig = { windowMs: 60000, maxRequests: 10 },
 ): Promise<{ success: boolean; remaining: number }> {
   try {
     await connectDB();
@@ -113,7 +120,7 @@ export async function checkRateLimit(
     const record = await RateLimit.findOneAndUpdate(
       { key: identifier, resetAt: { $gt: now } },
       { $inc: { count: 1 }, $setOnInsert: { resetAt } },
-      { upsert: true, new: true }
+      { upsert: true, new: true },
     );
 
     const remaining = Math.max(0, config.maxRequests - record.count);

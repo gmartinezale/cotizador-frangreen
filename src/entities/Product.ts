@@ -1,4 +1,3 @@
-
 // Product Price - used for finishes and extras
 export type ProductPrice = {
   _id?: string;

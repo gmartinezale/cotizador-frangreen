@@ -166,12 +166,14 @@ const Table = ({ columns, data, isLoading }: ITableProps) => {
           },
         }}
         renderEmptyRowsFallback={() => (
-          <div style={{ 
-            padding: "40px 20px", 
-            textAlign: "center", 
-            color: tableTheme.textSecondary,
-            fontSize: "0.875rem"
-          }}>
+          <div
+            style={{
+              padding: "40px 20px",
+              textAlign: "center",
+              color: tableTheme.textSecondary,
+              fontSize: "0.875rem",
+            }}
+          >
             No hay registros para mostrar
           </div>
         )}

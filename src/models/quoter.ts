@@ -1,7 +1,10 @@
 import { Document, Schema, model, models } from "mongoose";
 import "./product";
 import { Product } from "@/entities/Product";
-import { IProductPrice, ProductPriceSchema } from "@/interfaces/ProductInterface";
+import {
+  IProductPrice,
+  ProductPriceSchema,
+} from "@/interfaces/ProductInterface";
 
 // Extra products added to the quotation
 interface IExtraProductQuoter {
@@ -59,7 +62,11 @@ const QuoterSchema = new Schema<IQuoter>(
     products: [
       {
         _id: false,
-        product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+        product: {
+          type: Schema.Types.ObjectId,
+          ref: "Product",
+          required: true,
+        },
         productType: { type: ProductPriceSchema, required: true }, // Selected type from product.types
         productFinish: { type: ProductPriceSchema }, // Optional: selected finish from type.finishes
         amount: { type: Number, required: true, min: 1 },
@@ -89,7 +96,11 @@ const QuoterSchema = new Schema<IQuoter>(
     fileSended: { type: Boolean, default: false },
     discount: { type: Number }, // Percentage discount
     shippingCost: { type: Number, default: 0 }, // Shipping cost snapshot from settings
-    shippingType: { type: String, enum: ['PAKET', 'REGION', 'EVENTO', null], default: null }, // Delivery/shipping type
+    shippingType: {
+      type: String,
+      enum: ["PAKET", "REGION", "EVENTO", null],
+      default: null,
+    }, // Delivery/shipping type
     status: {
       type: String,
       default: "PENDIENTE",

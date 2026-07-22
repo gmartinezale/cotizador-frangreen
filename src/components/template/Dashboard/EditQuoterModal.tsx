@@ -16,7 +16,14 @@ import {
   Spinner,
 } from "@heroui/react";
 import { PlusIcon, SparklesIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { Quoter, ProductsQuoter, CustomProduct, SHIPPING_LABELS, SHIPPING_OPTIONS, ShippingType } from "@/entities/Quoter";
+import {
+  Quoter,
+  ProductsQuoter,
+  CustomProduct,
+  SHIPPING_LABELS,
+  SHIPPING_OPTIONS,
+  ShippingType,
+} from "@/entities/Quoter";
 import { Product, ProductDoc, ProductPrice } from "@/entities/Product";
 import { ProductRepository } from "@/data/products.repository";
 import { QuoterRepository } from "@/data/quoter.repository";
@@ -45,16 +52,23 @@ const emptyNewProduct: ProductsQuoter = {
 };
 
 function getProductName(product: string | ProductDoc): string {
-  return typeof product === "object" && product !== null ? product.name ?? "" : String(product);
+  return typeof product === "object" && product !== null
+    ? (product.name ?? "")
+    : String(product);
 }
 
 function resolveMultiplier(product: ProductsQuoter): number {
   if (product.multiplier && product.multiplier > 1) return product.multiplier;
   const doc = product.product;
   if (typeof doc === "object" && doc !== null) {
-    const types = (doc as any).types as Array<{ description: string; multiplier?: number }> | undefined;
-    const matched = types?.find((t) => t.description === product.productType?.description);
-    if (matched?.multiplier && matched.multiplier > 1) return matched.multiplier;
+    const types = (doc as any).types as
+      | Array<{ description: string; multiplier?: number }>
+      | undefined;
+    const matched = types?.find(
+      (t) => t.description === product.productType?.description,
+    );
+    if (matched?.multiplier && matched.multiplier > 1)
+      return matched.multiplier;
   }
   return 1;
 }
@@ -68,10 +82,19 @@ interface ExistingProductRowProps {
   onRemove: () => void;
 }
 
-function ExistingProductRow({ product, index, onAmountChange, onRemove }: ExistingProductRowProps) {
-  const extrasTotal = product.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
+function ExistingProductRow({
+  product,
+  index,
+  onAmountChange,
+  onRemove,
+}: ExistingProductRowProps) {
+  const extrasTotal =
+    product.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
   const subtotal = (product.price ?? 0) * (product.amount ?? 0) + extrasTotal;
-  const typeLabel = [product.productType?.description, product.productFinish?.description]
+  const typeLabel = [
+    product.productType?.description,
+    product.productFinish?.description,
+  ]
     .filter(Boolean)
     .join(" / ");
   const multiplier = resolveMultiplier(product);
@@ -83,7 +106,9 @@ function ExistingProductRow({ product, index, onAmountChange, onRemove }: Existi
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <Chip size="sm" color="primary" variant="flat">#{index + 1}</Chip>
+              <Chip size="sm" color="primary" variant="flat">
+                #{index + 1}
+              </Chip>
               <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                 {getProductName(product.product)}
               </p>
@@ -94,7 +119,9 @@ function ExistingProductRow({ product, index, onAmountChange, onRemove }: Existi
               )}
             </div>
             {typeLabel && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{typeLabel}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                {typeLabel}
+              </p>
             )}
             {subtotal > 0 && (
               <p className="text-xs text-green-600 dark:text-green-400 mt-0.5">
@@ -112,7 +139,9 @@ function ExistingProductRow({ product, index, onAmountChange, onRemove }: Existi
                 label="Cant."
                 value={product.amount.toString()}
                 min="1"
-                onChange={(e) => onAmountChange(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={(e) =>
+                  onAmountChange(Math.max(1, parseInt(e.target.value) || 1))
+                }
                 classNames={{
                   inputWrapper: "bg-white dark:bg-gray-900/50",
                 }}
@@ -175,11 +204,15 @@ function editReducer(state: EditState, action: EditAction): EditState {
         existingProducts: (action.quoter.products || []).map((p) => ({ ...p })),
         newCatalogProducts: [],
         newProductExtras: {},
-        customProducts: (action.quoter.customProducts || []).map((c) => ({ ...c })),
+        customProducts: (action.quoter.customProducts || []).map((c) => ({
+          ...c,
+        })),
         discount: action.quoter.discount ?? 0,
-        shippingType: (action.quoter.shippingType
-          ? action.quoter.shippingType as ShippingType
-          : (action.quoter.shippingCost ?? 0) > 0 ? 'PAKET' : null),
+        shippingType: action.quoter.shippingType
+          ? (action.quoter.shippingType as ShippingType)
+          : (action.quoter.shippingCost ?? 0) > 0
+            ? "PAKET"
+            : null,
         formKey: state.formKey + 1,
       };
     case "SET_CATALOG":
@@ -188,19 +221,45 @@ function editReducer(state: EditState, action: EditAction): EditState {
       return { ...state, loadingCatalog: action.payload };
     case "SET_EXISTING_AMOUNT": {
       const updated = [...state.existingProducts];
-      updated[action.index] = { ...updated[action.index], amount: action.amount };
+      updated[action.index] = {
+        ...updated[action.index],
+        amount: action.amount,
+      };
       return { ...state, existingProducts: updated };
     }
     case "REMOVE_EXISTING":
-      return { ...state, existingProducts: state.existingProducts.filter((_, i) => i !== action.index) };
+      return {
+        ...state,
+        existingProducts: state.existingProducts.filter(
+          (_, i) => i !== action.index,
+        ),
+      };
     case "ADD_NEW_CATALOG":
-      return { ...state, newCatalogProducts: [...state.newCatalogProducts, { ...emptyNewProduct }] };
+      return {
+        ...state,
+        newCatalogProducts: [
+          ...state.newCatalogProducts,
+          { ...emptyNewProduct },
+        ],
+      };
     case "SET_NEW_CATALOG":
       return { ...state, newCatalogProducts: action.payload };
     case "SET_NEW_EXTRAS":
-      return { ...state, newProductExtras: { ...state.newProductExtras, [action.index]: action.extras } };
+      return {
+        ...state,
+        newProductExtras: {
+          ...state.newProductExtras,
+          [action.index]: action.extras,
+        },
+      };
     case "ADD_CUSTOM":
-      return { ...state, customProducts: [...state.customProducts, { description: "", price: 0, amount: 1 }] };
+      return {
+        ...state,
+        customProducts: [
+          ...state.customProducts,
+          { description: "", price: 0, amount: 1 },
+        ],
+      };
     case "SET_CUSTOM":
       return { ...state, customProducts: action.payload };
     case "SET_DISCOUNT":
@@ -232,7 +291,11 @@ const initialState: EditState = {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterModalProps) {
+export default function EditQuoterModal({
+  quoter,
+  isOpen,
+  onClose,
+}: EditQuoterModalProps) {
   const [state, dispatch] = useReducer(editReducer, initialState);
   const {
     existingProducts,
@@ -259,41 +322,63 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
     ProductRepository.instance()
       .getProducts()
       .then((res: any) => {
-        if (res.success) dispatch({ type: "SET_CATALOG", payload: res.products || [] });
+        if (res.success)
+          dispatch({ type: "SET_CATALOG", payload: res.products || [] });
       })
       .catch(() => {})
       .finally(() => dispatch({ type: "SET_LOADING_CATALOG", payload: false }));
 
     import("@/data/settings.repository")
-      .then(({ SettingsRepository }) => SettingsRepository.instance().getSettings())
+      .then(({ SettingsRepository }) =>
+        SettingsRepository.instance().getSettings(),
+      )
       .then((data: any) => {
-        if (data.success) dispatch({ type: "SET_CONFIGURED_SHIPPING", payload: data.settings.shippingCost });
+        if (data.success)
+          dispatch({
+            type: "SET_CONFIGURED_SHIPPING",
+            payload: data.settings.shippingCost,
+          });
       })
       .catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const totalCalculate = useMemo(() => {
     const existingTotal = existingProducts.reduce((acc, p) => {
-      const extrasT = p.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
+      const extrasT =
+        p.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
       return acc + (p.price ?? 0) * (p.amount ?? 0) + extrasT;
     }, 0);
     const newTotal = newCatalogProducts.reduce((acc, p) => {
-      const extrasT = p.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
+      const extrasT =
+        p.extras?.reduce((a, e) => a + e.price * e.amount, 0) ?? 0;
       return acc + (p.price ?? 0) * (p.amount ?? 0) + extrasT;
     }, 0);
-    const customTotal = customProducts.reduce((acc, c) => acc + c.price * c.amount, 0);
+    const customTotal = customProducts.reduce(
+      (acc, c) => acc + c.price * c.amount,
+      0,
+    );
     const subtotal = existingTotal + newTotal + customTotal;
     const afterDiscount = subtotal - (subtotal * discount) / 100;
-    return afterDiscount + (shippingType === 'PAKET' ? configuredShipping : 0);
-  }, [existingProducts, newCatalogProducts, customProducts, discount, shippingType, configuredShipping]);
+    return afterDiscount + (shippingType === "PAKET" ? configuredShipping : 0);
+  }, [
+    existingProducts,
+    newCatalogProducts,
+    customProducts,
+    discount,
+    shippingType,
+    configuredShipping,
+  ]);
 
   const handleSave = async () => {
     // Normalize existing products: product must be ID string for DB
     const allProducts = [
       ...existingProducts.map((p) => ({
         ...p,
-        product: typeof p.product === "object" ? (p.product as ProductDoc)._id : p.product,
+        product:
+          typeof p.product === "object"
+            ? (p.product as ProductDoc)._id
+            : p.product,
       })),
       ...newCatalogProducts,
     ];
@@ -305,7 +390,7 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
         customProducts,
         discount,
         shippingType,
-        shippingCost: shippingType === 'PAKET' ? configuredShipping : 0,
+        shippingCost: shippingType === "PAKET" ? configuredShipping : 0,
         totalAmount: totalCalculate,
       });
 
@@ -323,7 +408,8 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
     }
   };
 
-  const totalCatalogProducts = existingProducts.length + newCatalogProducts.length;
+  const totalCatalogProducts =
+    existingProducts.length + newCatalogProducts.length;
 
   return (
     <Modal size="3xl" isOpen={isOpen} onClose={onClose} scrollBehavior="inside">
@@ -366,9 +452,15 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
                     product={p}
                     index={idx}
                     onAmountChange={(amount) =>
-                      dispatch({ type: "SET_EXISTING_AMOUNT", index: idx, amount })
+                      dispatch({
+                        type: "SET_EXISTING_AMOUNT",
+                        index: idx,
+                        amount,
+                      })
                     }
-                    onRemove={() => dispatch({ type: "REMOVE_EXISTING", index: idx })}
+                    onRemove={() =>
+                      dispatch({ type: "REMOVE_EXISTING", index: idx })
+                    }
                   />
                 ))}
 
@@ -432,7 +524,9 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
                   key={`custom-${formKey}-${idx}`}
                   index={idx}
                   customProducts={customProducts}
-                  setCustomProducts={(v) => dispatch({ type: "SET_CUSTOM", payload: v })}
+                  setCustomProducts={(v) =>
+                    dispatch({ type: "SET_CUSTOM", payload: v })
+                  }
                 />
               ))}
               {customProducts.length === 0 && (
@@ -447,21 +541,26 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
 
           {/* ── Tipo de entrega ───────────────────────────────── */}
           <div>
-            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Tipo de entrega</h3>
+            <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">
+              Tipo de entrega
+            </h3>
             <div className="grid grid-cols-2 gap-1.5">
               {SHIPPING_OPTIONS.map((opt) => (
                 <button
                   key={String(opt.key)}
                   type="button"
-                  onClick={() => dispatch({ type: "SET_SHIPPING_TYPE", payload: opt.key })}
+                  onClick={() =>
+                    dispatch({ type: "SET_SHIPPING_TYPE", payload: opt.key })
+                  }
                   className={`text-xs px-2 py-2 rounded border transition-colors ${
                     shippingType === opt.key
-                      ? 'border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium'
-                      : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600'
+                      ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium"
+                      : "border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600"
                   }`}
                 >
-                  {opt.key === null ? 'Sin envío'
-                    : opt.key === 'PAKET' && configuredShipping > 0
+                  {opt.key === null
+                    ? "Sin envío"
+                    : opt.key === "PAKET" && configuredShipping > 0
                       ? `PAKET (${formatCurrency(configuredShipping)})`
                       : opt.label}
                 </button>
@@ -473,10 +572,14 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
 
           {/* ── Descuento ─────────────────────────────────────── */}
           <div className="flex items-center gap-4">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0">
+            <label
+              htmlFor={`discount-${quoter._id}`}
+              className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0"
+            >
               Descuento (%)
             </label>
             <Input
+              id={`discount-${quoter._id}`}
               type="number"
               size="sm"
               variant="bordered"
@@ -488,20 +591,28 @@ export default function EditQuoterModal({ quoter, isOpen, onClose }: EditQuoterM
               onChange={(e) =>
                 dispatch({
                   type: "SET_DISCOUNT",
-                  payload: Math.min(Math.max(parseFloat(e.target.value) || 0, 0), 100),
+                  payload: Math.min(
+                    Math.max(parseFloat(e.target.value) || 0, 0),
+                    100,
+                  ),
                 })
               }
             />
             {shippingType && (
               <span className="text-xs text-blue-500 dark:text-blue-400">
-                + {shippingType === 'PAKET' ? `PAKET ${formatCurrency(configuredShipping)}` : SHIPPING_LABELS[shippingType]}
+                +{" "}
+                {shippingType === "PAKET"
+                  ? `PAKET ${formatCurrency(configuredShipping)}`
+                  : SHIPPING_LABELS[shippingType]}
               </span>
             )}
           </div>
 
           {/* ── Total ─────────────────────────────────────────── */}
           <div className="bg-gray-100 dark:bg-gray-700/50 rounded-lg px-4 py-3 flex justify-between items-center">
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Total estimado</span>
+            <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
+              Total estimado
+            </span>
             <span className="text-lg font-bold text-gray-900 dark:text-white">
               {formatCurrency(totalCalculate)}
             </span>

@@ -1,10 +1,31 @@
 // Product form component using react-hook-form
 import { ProductRepository } from "@/data/products.repository";
-import { Button, Input, Spinner, Tabs, Tab, Card, CardBody, Accordion, AccordionItem } from "@heroui/react";
+import {
+  Button,
+  Input,
+  Spinner,
+  Tabs,
+  Tab,
+  Card,
+  CardBody,
+  Accordion,
+  AccordionItem,
+} from "@heroui/react";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Controller, useFieldArray, useForm, Control, UseFormWatch } from "react-hook-form";
+import {
+  Controller,
+  useFieldArray,
+  useForm,
+  Control,
+  UseFormWatch,
+} from "react-hook-form";
 import { ToastContext } from "@/components/elements/Toast/ToastComponent";
-import { MinusIcon, PlusIcon, TrashIcon, DocumentDuplicateIcon } from "@heroicons/react/24/outline";
+import {
+  MinusIcon,
+  PlusIcon,
+  TrashIcon,
+  DocumentDuplicateIcon,
+} from "@heroicons/react/24/outline";
 
 interface IFormProductProps {
   closeProductFormModal: (update: boolean) => void;
@@ -37,25 +58,33 @@ interface ProductFormData {
 }
 
 // Componente separado para manejar los field arrays anidados de cada tipo
-function TypeFieldsSection({ 
-  typeIndex, 
+function TypeFieldsSection({
+  typeIndex,
   control,
   watch,
   removeType,
-  copyType 
-}: { 
+  copyType,
+}: {
   typeIndex: number;
   control: Control<ProductFormData>;
   watch: UseFormWatch<ProductFormData>;
   removeType: (index: number) => void;
   copyType: (index: number) => void;
 }) {
-  const { fields: finishFields, append: appendFinish, remove: removeFinish } = useFieldArray({
+  const {
+    fields: finishFields,
+    append: appendFinish,
+    remove: removeFinish,
+  } = useFieldArray({
     control,
     name: `types.${typeIndex}.finishes` as const,
   });
 
-  const { fields: extraFields, append: appendExtra, remove: removeExtra } = useFieldArray({
+  const {
+    fields: extraFields,
+    append: appendExtra,
+    remove: removeExtra,
+  } = useFieldArray({
     control,
     name: `types.${typeIndex}.extras` as const,
   });
@@ -86,7 +115,7 @@ function TypeFieldsSection({
           Eliminar este tipo
         </Button>
       </div>
-      
+
       <Controller
         name={`types.${typeIndex}.description`}
         control={control}
@@ -112,7 +141,9 @@ function TypeFieldsSection({
           <Input
             {...field}
             value={field.value?.toString() || "1"}
-            onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : 1)}
+            onChange={(e) =>
+              field.onChange(e.target.value ? parseFloat(e.target.value) : 1)
+            }
             label="Multiplicador de unidades"
             type="number"
             placeholder="1"
@@ -120,7 +151,9 @@ function TypeFieldsSection({
             isInvalid={!!fieldState.error}
             errorMessage={fieldState.error?.message}
             description="Unidades que salen por 1 unidad cotizada. Ej: A5=2, A6=4 (de 1 pliego A4)"
-            startContent={<span className="text-default-400 text-small">×</span>}
+            startContent={
+              <span className="text-default-400 text-small">×</span>
+            }
             min="1"
           />
         )}
@@ -130,14 +163,18 @@ function TypeFieldsSection({
         <Controller
           name={`types.${typeIndex}.price`}
           control={control}
-          rules={{ 
-            min: { value: 0, message: "Debe ser mayor o igual a 0" }
+          rules={{
+            min: { value: 0, message: "Debe ser mayor o igual a 0" },
           }}
           render={({ field, fieldState }) => (
             <Input
               {...field}
               value={field.value?.toString() || ""}
-              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value ? parseFloat(e.target.value) : undefined,
+                )
+              }
               label="Precio (solo si no tiene acabados)"
               type="number"
               placeholder="0"
@@ -145,7 +182,9 @@ function TypeFieldsSection({
               isInvalid={!!fieldState.error}
               errorMessage={fieldState.error?.message}
               description="Deja vacío si vas a agregar acabados"
-              startContent={<span className="text-default-400 text-small">$</span>}
+              startContent={
+                <span className="text-default-400 text-small">$</span>
+              }
             />
           )}
         />
@@ -155,7 +194,9 @@ function TypeFieldsSection({
       <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Acabados / Sub-Tipos</p>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Acabados / Sub-Tipos
+            </p>
             <Button
               type="button"
               size="sm"
@@ -195,7 +236,9 @@ function TypeFieldsSection({
                   <Input
                     {...field}
                     value={field.value?.toString() || ""}
-                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                    onChange={(e) =>
+                      field.onChange(parseFloat(e.target.value) || 0)
+                    }
                     label="Precio"
                     type="number"
                     placeholder="0"
@@ -204,7 +247,9 @@ function TypeFieldsSection({
                     isRequired
                     isInvalid={!!fieldState.error}
                     className="w-32"
-                    startContent={<span className="text-default-400 text-small">$</span>}
+                    startContent={
+                      <span className="text-default-400 text-small">$</span>
+                    }
                   />
                 )}
               />
@@ -227,7 +272,9 @@ function TypeFieldsSection({
       <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Extras Opcionales</p>
+            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Extras Opcionales
+            </p>
             <Button
               type="button"
               size="sm"
@@ -267,7 +314,9 @@ function TypeFieldsSection({
                   <Input
                     {...field}
                     value={field.value?.toString() || ""}
-                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                    onChange={(e) =>
+                      field.onChange(parseFloat(e.target.value) || 0)
+                    }
                     label="Precio"
                     type="number"
                     placeholder="0"
@@ -276,7 +325,9 @@ function TypeFieldsSection({
                     isRequired
                     isInvalid={!!fieldState.error}
                     className="w-32"
-                    startContent={<span className="text-default-400 text-small">$</span>}
+                    startContent={
+                      <span className="text-default-400 text-small">$</span>
+                    }
                   />
                 )}
               />
@@ -305,28 +356,37 @@ export function FormProduct({
 }: IFormProductProps) {
   const { showToast } = useContext(ToastContext);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const { control, handleSubmit, reset, setValue, watch } = useForm<ProductFormData>({
-    defaultValues: {
-      id: "",
-      name: "",
-      stock: undefined,
-      minPurchase: undefined,
-      types: [],
-      extras: [],
-    },
-    shouldUnregister: false,
-  });
-  
-  const { fields: typesFields, append: appendType, remove: removeType } = useFieldArray({
+  const { control, handleSubmit, reset, setValue, watch } =
+    useForm<ProductFormData>({
+      defaultValues: {
+        id: "",
+        name: "",
+        stock: undefined,
+        minPurchase: undefined,
+        types: [],
+        extras: [],
+      },
+      shouldUnregister: false,
+    });
+
+  const {
+    fields: typesFields,
+    append: appendType,
+    remove: removeType,
+  } = useFieldArray({
     control,
     name: "types",
   });
-  
-  const { fields: extrasFields, append: appendExtra, remove: removeExtra } = useFieldArray({
+
+  const {
+    fields: extrasFields,
+    append: appendExtra,
+    remove: removeExtra,
+  } = useFieldArray({
     control,
     name: "extras",
   });
-  
+
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -338,54 +398,65 @@ export function FormProduct({
       const copiedType = {
         description: `${typeToCopy.description} (Copia)`,
         price: typeToCopy.price,
-        finishes: typeToCopy.finishes ? [...typeToCopy.finishes.map(f => ({ ...f, _id: undefined }))] : [],
-        extras: typeToCopy.extras ? [...typeToCopy.extras.map(e => ({ ...e, _id: undefined }))] : [],
+        finishes: typeToCopy.finishes
+          ? [...typeToCopy.finishes.map((f) => ({ ...f, _id: undefined }))]
+          : [],
+        extras: typeToCopy.extras
+          ? [...typeToCopy.extras.map((e) => ({ ...e, _id: undefined }))]
+          : [],
       };
       appendType(copiedType);
     }
   };
 
-  const getProduct = async (productId: string) => {
-    try {
-      const repository = ProductRepository.instance();
-      const { product } = await repository.getProduct(productId);
-      if (product) {
-        setValue("id", product._id || "");
-        setValue("name", product.name);
-        setValue("stock", product.stock);
-        setValue("minPurchase", product.minPurchase);
-        setValue("types", product.types || []);
-        setValue("extras", product.extras || []);
-      }
-    } catch (error) {
-      console.error("Error get product: ", error);
-      showToast(false, "Error al cargar el producto");
-    }
-  };
-
   useEffect(() => {
+    let cancelled = false;
+    let focusTimeout: ReturnType<typeof setTimeout> | undefined;
+
     const loadData = async () => {
       setIsLoading(true);
-      
+
       if (id) {
-        await getProduct(id);
+        try {
+          const repository = ProductRepository.instance();
+          const { product } = await repository.getProduct(id);
+          if (!cancelled && product) {
+            setValue("id", product._id || "");
+            setValue("name", product.name);
+            setValue("stock", product.stock);
+            setValue("minPurchase", product.minPurchase);
+            setValue("types", product.types || []);
+            setValue("extras", product.extras || []);
+          }
+        } catch (error) {
+          if (!cancelled) {
+            console.error("Error get product: ", error);
+            showToast(false, "Error al cargar el producto");
+          }
+        }
       } else {
         reset();
         setValue("name", name || "");
       }
-      
+
+      if (cancelled) return;
       setIsLoading(false);
-      setTimeout(() => nameInputRef.current?.focus(), 100);
+      focusTimeout = setTimeout(() => nameInputRef.current?.focus(), 100);
     };
-    
+
     loadData();
-  }, [id, name]);
+
+    return () => {
+      cancelled = true;
+      if (focusTimeout) clearTimeout(focusTimeout);
+    };
+  }, [id, name, reset, setValue, showToast]);
 
   const saveProduct = async (data: ProductFormData) => {
     try {
       setIsSaving(true);
       const repository = ProductRepository.instance();
-      
+
       if (data.id) {
         await repository.editProduct(data);
         showToast(true, "Producto actualizado correctamente");
@@ -393,7 +464,7 @@ export function FormProduct({
         await repository.addProduct(data);
         showToast(true, "Producto agregado correctamente");
       }
-      
+
       closeProductFormModal(true);
       reset();
     } catch (error) {
@@ -418,8 +489,10 @@ export function FormProduct({
       {/* Basic Information */}
       <Card className="bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-gray-700">
         <CardBody className="gap-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Información Básica</h3>
-          
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Información Básica
+          </h3>
+
           <Controller
             name="name"
             control={control}
@@ -443,12 +516,21 @@ export function FormProduct({
             <Controller
               name="stock"
               control={control}
-              rules={{ min: { value: 0, message: "El stock debe ser mayor o igual a 0" } }}
+              rules={{
+                min: {
+                  value: 0,
+                  message: "El stock debe ser mayor o igual a 0",
+                },
+              }}
               render={({ field, fieldState }) => (
                 <Input
                   {...field}
                   value={field.value?.toString() || ""}
-                  onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value ? parseFloat(e.target.value) : undefined,
+                    )
+                  }
                   label="Stock (Opcional)"
                   type="number"
                   placeholder="0"
@@ -462,12 +544,21 @@ export function FormProduct({
             <Controller
               name="minPurchase"
               control={control}
-              rules={{ min: { value: 1, message: "La compra mínima debe ser mayor a 0" } }}
+              rules={{
+                min: {
+                  value: 1,
+                  message: "La compra mínima debe ser mayor a 0",
+                },
+              }}
               render={({ field, fieldState }) => (
                 <Input
                   {...field}
                   value={field.value?.toString() || ""}
-                  onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value ? parseFloat(e.target.value) : undefined,
+                    )
+                  }
                   label="Compra Mínima (Opcional)"
                   type="number"
                   placeholder="1"
@@ -485,13 +576,17 @@ export function FormProduct({
       <Card className="bg-white dark:bg-[#2a2a2a] border border-gray-200 dark:border-gray-700">
         <CardBody className="gap-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Tipos de Producto</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Tipos de Producto
+            </h3>
             <Button
               type="button"
               size="sm"
               color="success"
               variant="flat"
-              onPress={() => appendType({ description: "", finishes: [], extras: [] })}
+              onPress={() =>
+                appendType({ description: "", finishes: [], extras: [] })
+              }
               startContent={<PlusIcon className="h-4 w-4" />}
             >
               Agregar Tipo
@@ -500,7 +595,8 @@ export function FormProduct({
 
           {typesFields.length === 0 && (
             <p className="text-center text-sm text-gray-400 dark:text-gray-500 py-4">
-              No hay tipos configurados. Agrega al menos un tipo para tu producto.
+              No hay tipos configurados. Agrega al menos un tipo para tu
+              producto.
             </p>
           )}
 
@@ -511,12 +607,13 @@ export function FormProduct({
                 aria-label={`Tipo ${typeIndex + 1}`}
                 title={
                   <span className="font-medium">
-                    {watch(`types.${typeIndex}.description`) || `Tipo ${typeIndex + 1}`}
+                    {watch(`types.${typeIndex}.description`) ||
+                      `Tipo ${typeIndex + 1}`}
                   </span>
                 }
                 className="bg-gray-50 dark:bg-gray-800/50"
               >
-                <TypeFieldsSection 
+                <TypeFieldsSection
                   typeIndex={typeIndex}
                   control={control}
                   watch={watch}
@@ -534,7 +631,9 @@ export function FormProduct({
         <CardBody className="gap-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Extras Generales</h3>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Extras Generales
+              </h3>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                 Estos extras aplican a todos los tipos del producto
               </p>
@@ -582,15 +681,17 @@ export function FormProduct({
                 <Controller
                   name={`extras.${extraIndex}.price`}
                   control={control}
-                  rules={{ 
+                  rules={{
                     required: "El precio es requerido",
-                    min: { value: 0, message: "Debe ser mayor o igual a 0" }
+                    min: { value: 0, message: "Debe ser mayor o igual a 0" },
                   }}
                   render={({ field, fieldState }) => (
                     <Input
                       {...field}
                       value={field.value?.toString() || ""}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      onChange={(e) =>
+                        field.onChange(parseFloat(e.target.value) || 0)
+                      }
                       label="Precio"
                       type="number"
                       placeholder="0"
@@ -600,7 +701,9 @@ export function FormProduct({
                       isInvalid={!!fieldState.error}
                       errorMessage={fieldState.error?.message}
                       className="w-32"
-                      startContent={<span className="text-default-400 text-small">$</span>}
+                      startContent={
+                        <span className="text-default-400 text-small">$</span>
+                      }
                     />
                   )}
                 />
@@ -621,8 +724,8 @@ export function FormProduct({
       </Card>
 
       {/* Submit Button */}
-      <Button 
-        type="submit" 
+      <Button
+        type="submit"
         color="primary"
         size="lg"
         isLoading={isSaving}

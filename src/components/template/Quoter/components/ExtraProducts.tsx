@@ -1,7 +1,17 @@
 "use client";
 import { ChangeEvent } from "react";
 import { ProductsQuoter } from "@/entities/Quoter";
-import { Card, CardHeader, CardBody, Select, SelectItem, Input, Divider, Chip, Button } from "@heroui/react";
+import {
+  Card,
+  CardHeader,
+  CardBody,
+  Select,
+  SelectItem,
+  Input,
+  Divider,
+  Chip,
+  Button,
+} from "@heroui/react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { ProductPrice } from "@/entities/Product";
 import formatCurrency from "@/utils/formatCurrency";
@@ -19,31 +29,35 @@ export function ExtraProducts({
   productQuoters,
   setProductQuoters,
 }: ExtraProductsProps) {
-  const handleAddExtra = () => {
-    const updatedProducts = [...productQuoters];
-    updatedProducts[index].extras?.push({
-      description: "",
-      price: 0,
-      amount: 0,
-    });
-    setProductQuoters(updatedProducts);
-  };
-
   const handleExtraChange = (
     e: ChangeEvent<HTMLSelectElement>,
     extraIndex: number,
   ) => {
     const selectedValue = e.target.value;
     const selectedExtra = availableExtras.find(
-      (extra) => `${extra.description}-${extra.price}` === selectedValue
+      (extra) => `${extra.description}-${extra.price}` === selectedValue,
     );
-    
+
     if (!selectedExtra) return;
 
-    const updatedProducts = [...productQuoters];
-    updatedProducts[index].extras[extraIndex].price = selectedExtra.price;
-    updatedProducts[index].extras[extraIndex].description = selectedExtra.description;
-    setProductQuoters(updatedProducts);
+    setProductQuoters(
+      productQuoters.map((productQuoter, productIndex) =>
+        productIndex === index
+          ? {
+              ...productQuoter,
+              extras: productQuoter.extras.map((extra, currentExtraIndex) =>
+                currentExtraIndex === extraIndex
+                  ? {
+                      ...extra,
+                      price: selectedExtra.price,
+                      description: selectedExtra.description,
+                    }
+                  : extra,
+              ),
+            }
+          : productQuoter,
+      ),
+    );
   };
 
   const handleExtraAmountChange = (
@@ -51,20 +65,38 @@ export function ExtraProducts({
     extraIndex: number,
   ) => {
     const amount = parseInt(e.target.value) || 0;
-    const updatedProducts = [...productQuoters];
-    updatedProducts[index].extras[extraIndex].amount = amount;
-    setProductQuoters(updatedProducts);
+    setProductQuoters(
+      productQuoters.map((productQuoter, productIndex) =>
+        productIndex === index
+          ? {
+              ...productQuoter,
+              extras: productQuoter.extras.map((extra, currentExtraIndex) =>
+                currentExtraIndex === extraIndex ? { ...extra, amount } : extra,
+              ),
+            }
+          : productQuoter,
+      ),
+    );
   };
 
   const handleRemoveExtra = (extraIndex: number) => {
-    const updatedProducts = [...productQuoters];
-    updatedProducts[index].extras.splice(extraIndex, 1);
-    setProductQuoters(updatedProducts);
+    setProductQuoters(
+      productQuoters.map((productQuoter, productIndex) =>
+        productIndex === index
+          ? {
+              ...productQuoter,
+              extras: productQuoter.extras.filter(
+                (_, currentExtraIndex) => currentExtraIndex !== extraIndex,
+              ),
+            }
+          : productQuoter,
+      ),
+    );
   };
 
   const totalExtras = productQuoters[index].extras.reduce(
-    (acc, extra) => acc + (extra.price * extra.amount),
-    0
+    (acc, extra) => acc + extra.price * extra.amount,
+    0,
   );
 
   return (
@@ -98,20 +130,29 @@ export function ExtraProducts({
                 <div className="flex flex-col gap-3 sm:hidden">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
-                      <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                      <label
+                        htmlFor={`extra-mobile-select-${index}-${extraIndex}`}
+                        className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5"
+                      >
                         Extra <span className="text-red-500">*</span>
                       </label>
                       <Select
+                        id={`extra-mobile-select-${index}-${extraIndex}`}
                         variant="bordered"
                         placeholder="Seleccione"
                         size="sm"
                         classNames={{
-                          trigger: "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600",
+                          trigger:
+                            "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600",
                         }}
-                        selectedKeys={extra.description && extra.price ? [`${extra.description}-${extra.price}`] : []}
+                        selectedKeys={
+                          extra.description
+                            ? [`${extra.description}-${extra.price}`]
+                            : []
+                        }
                         onChange={(e) => {
                           const mockEvent = {
-                            target: { value: e.target.value }
+                            target: { value: e.target.value },
                           } as ChangeEvent<HTMLSelectElement>;
                           handleExtraChange(mockEvent, extraIndex);
                         }}
@@ -121,7 +162,8 @@ export function ExtraProducts({
                             key={`${extraOption.description}-${extraOption.price}`}
                             textValue={extraOption.description}
                           >
-                            {extraOption.description} - {formatCurrency(extraOption.price)}
+                            {extraOption.description} -{" "}
+                            {formatCurrency(extraOption.price)}
                           </SelectItem>
                         ))}
                       </Select>
@@ -140,16 +182,21 @@ export function ExtraProducts({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                      <label
+                        htmlFor={`extra-mobile-amount-${index}-${extraIndex}`}
+                        className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5"
+                      >
                         Cantidad <span className="text-red-500">*</span>
                       </label>
                       <Input
+                        id={`extra-mobile-amount-${index}-${extraIndex}`}
                         type="number"
                         variant="bordered"
                         size="sm"
                         placeholder="0"
                         classNames={{
-                          inputWrapper: "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600",
+                          inputWrapper:
+                            "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600",
                         }}
                         value={extra.amount?.toString() || "0"}
                         min="1"
@@ -158,9 +205,9 @@ export function ExtraProducts({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                      <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
                         Subtotal
-                      </label>
+                      </p>
                       <div className="h-8 flex items-center px-3 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
                         <span className="text-sm font-semibold text-green-600 dark:text-green-400">
                           {formatCurrency(extra.price * extra.amount)}
@@ -173,20 +220,29 @@ export function ExtraProducts({
                 {/* Desktop Layout */}
                 <div className="hidden sm:grid sm:grid-cols-12 gap-3">
                   <div className="col-span-5">
-                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                    <label
+                      htmlFor={`extra-desktop-select-${index}-${extraIndex}`}
+                      className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5"
+                    >
                       Extra <span className="text-red-500">*</span>
                     </label>
                     <Select
+                      id={`extra-desktop-select-${index}-${extraIndex}`}
                       variant="bordered"
                       placeholder="Seleccione extra"
                       size="sm"
                       classNames={{
-                        trigger: "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
+                        trigger:
+                          "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
                       }}
-                      selectedKeys={extra.description && extra.price ? [`${extra.description}-${extra.price}`] : []}
+                      selectedKeys={
+                        extra.description
+                          ? [`${extra.description}-${extra.price}`]
+                          : []
+                      }
                       onChange={(e) => {
                         const mockEvent = {
-                          target: { value: e.target.value }
+                          target: { value: e.target.value },
                         } as ChangeEvent<HTMLSelectElement>;
                         handleExtraChange(mockEvent, extraIndex);
                       }}
@@ -196,22 +252,28 @@ export function ExtraProducts({
                           key={`${extraOption.description}-${extraOption.price}`}
                           textValue={extraOption.description}
                         >
-                          {extraOption.description} - {formatCurrency(extraOption.price)}
+                          {extraOption.description} -{" "}
+                          {formatCurrency(extraOption.price)}
                         </SelectItem>
                       ))}
                     </Select>
                   </div>
                   <div className="col-span-3">
-                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                    <label
+                      htmlFor={`extra-desktop-amount-${index}-${extraIndex}`}
+                      className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5"
+                    >
                       Cantidad <span className="text-red-500">*</span>
                     </label>
                     <Input
+                      id={`extra-desktop-amount-${index}-${extraIndex}`}
                       type="number"
                       variant="bordered"
                       size="sm"
                       placeholder="0"
                       classNames={{
-                        inputWrapper: "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
+                        inputWrapper:
+                          "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
                       }}
                       value={extra.amount?.toString() || "0"}
                       min="1"
@@ -220,9 +282,9 @@ export function ExtraProducts({
                     />
                   </div>
                   <div className="col-span-3">
-                    <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
+                    <p className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1.5">
                       Subtotal
-                    </label>
+                    </p>
                     <div className="h-8 flex items-center px-3 bg-gray-100 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-lg">
                       <span className="text-sm font-semibold text-green-600 dark:text-green-400">
                         {formatCurrency(extra.price * extra.amount)}

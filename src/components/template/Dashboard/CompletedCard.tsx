@@ -3,6 +3,7 @@
 import { Quoter } from "@/entities/Quoter";
 import { ProductDoc } from "@/entities/Product";
 import formatCurrency from "@/utils/formatCurrency";
+import { formatChileDate } from "@/utils/formatChileDate";
 import { Card, CardBody, Button, Tooltip, Chip } from "@heroui/react";
 import {
   DocumentArrowDownIcon,
@@ -15,10 +16,10 @@ interface CompletedCardProps {
 
 export default function CompletedCard({ quoter }: CompletedCardProps) {
   const completedDate = quoter.statusChanges?.find(
-    (sc) => sc.status === "COMPLETA"
+    (sc) => sc.status === "COMPLETA",
   );
   const formattedCompletedDate = completedDate
-    ? new Date(completedDate.date).toLocaleDateString("es-CL", {
+    ? formatChileDate(completedDate.date, {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -84,7 +85,12 @@ export default function CompletedCard({ quoter }: CompletedCardProps) {
 
         {/* Actions */}
         <div className="flex gap-1.5 pt-1">
-          <Chip color="success" variant="flat" size="sm" className="flex-1 justify-center">
+          <Chip
+            color="success"
+            variant="flat"
+            size="sm"
+            className="flex-1 justify-center"
+          >
             Completada
           </Chip>
           <Tooltip content="Descargar PDF">

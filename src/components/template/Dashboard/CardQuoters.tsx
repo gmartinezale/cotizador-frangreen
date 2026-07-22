@@ -1,6 +1,7 @@
 "use client";
 import { Quoter } from "@/entities/Quoter";
 import formatCurrency from "@/utils/formatCurrency";
+import { formatCalendarDate } from "@/utils/formatCalendarDate";
 import { Button } from "@heroui/react";
 import {
   EyeIcon,
@@ -23,7 +24,7 @@ export default function CardQuoters({ quoter }: ICardQuotersProps) {
     size: "md",
   });
   const [showModal, setShowModal] = useState(false);
-  const formattedDate = new Date(quoter.dateLimit).toLocaleDateString("es-ES", {
+  const formattedDate = formatCalendarDate(quoter.dateLimit, "es-ES", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -39,7 +40,7 @@ export default function CardQuoters({ quoter }: ICardQuotersProps) {
   };
 
   return (
-    <div className="flex p-6 rounded-lg bg-gray-800 border border-gray-700 w-full transition-all hover:bg-gray-700">
+    <div className="flex p-6 rounded-lg bg-gray-800 border border-gray-700 w-full transition-colors hover:bg-gray-700">
       <div className="flex flex-col w-full space-y-4">
         <div className="flex justify-between items-start">
           <div className="space-y-1">
@@ -107,9 +108,7 @@ export default function CardQuoters({ quoter }: ICardQuotersProps) {
               </Link>
             )}
           </ModalHeader>
-          <ModalBody>
-            {modalData.content ?? ""}
-          </ModalBody>
+          <ModalBody>{modalData.content ?? ""}</ModalBody>
         </ModalContent>
       </Modal>
     </div>

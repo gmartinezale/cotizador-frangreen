@@ -7,7 +7,7 @@ export default function SkeletonLoading() {
       <div className="space-y-6">
         {/* Header skeleton */}
         <Skeleton className="h-8 w-48 rounded-lg" />
-        
+
         {/* Content card skeleton */}
         <div className="bg-white dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl p-6">
           <div className="space-y-4">
@@ -16,7 +16,7 @@ export default function SkeletonLoading() {
             <Skeleton className="h-4 w-5/6 rounded" />
           </div>
         </div>
-        
+
         {/* List items skeleton */}
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (

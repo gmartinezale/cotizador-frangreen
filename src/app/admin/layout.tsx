@@ -13,16 +13,16 @@ export default function AdminLayout({ children }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#1a1a1a]">
-      <Header 
-        setToggleOpen={setToggleOpen} 
-        toggleOpen={toggleOpen} 
+    <div className="min-h-dvh bg-gray-50 dark:bg-[#1a1a1a]">
+      <Header
+        setToggleOpen={setToggleOpen}
+        toggleOpen={toggleOpen}
         setMobileOpen={setMobileOpen}
         mobileOpen={mobileOpen}
       />
       <div className="flex pt-16">
-        <Sidebar 
-          toggleOpen={toggleOpen} 
+        <Sidebar
+          toggleOpen={toggleOpen}
           mobileOpen={mobileOpen}
           setMobileOpen={setMobileOpen}
         />
@@ -30,11 +30,9 @@ export default function AdminLayout({ children }: Props) {
       <main
         className={`${
           toggleOpen ? "lg:ml-64" : "lg:ml-16"
-        } transition-all duration-200 ease-in-out p-4 sm:p-6 min-h-[calc(100vh-4rem)] pb-24 lg:pb-6`}
+        } transition-[margin] duration-200 ease-in-out p-4 sm:p-6 min-h-[calc(100dvh-4rem)] pb-24 lg:pb-6`}
       >
-        <div className="mx-auto max-w-[1600px]">
-          {children}
-        </div>
+        <div className="mx-auto max-w-[1600px]">{children}</div>
       </main>
     </div>
   );

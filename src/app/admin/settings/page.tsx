@@ -36,7 +36,9 @@ export default function SettingsPage() {
     try {
       setIsLoading(true);
       const repository = SettingsRepository.instance();
-      const result = await repository.updateSettings({ shippingCost: Number(data.shippingCost) });
+      const result = await repository.updateSettings({
+        shippingCost: Number(data.shippingCost),
+      });
       if (result.success) {
         showToast(true, "Configuración guardada correctamente");
       } else {
@@ -62,11 +64,16 @@ export default function SettingsPage() {
         </h2>
 
         {isFetching ? (
-          <p className="text-sm text-gray-500 dark:text-gray-400">Cargando...</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Cargando...
+          </p>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+              <label
+                htmlFor="shipping-cost"
+                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
+              >
                 Costo de envío (CLP)
               </label>
               <Controller
@@ -75,12 +82,15 @@ export default function SettingsPage() {
                 render={({ field }) => (
                   <Input
                     {...field}
+                    id="shipping-cost"
                     type="number"
                     min={0}
                     variant="bordered"
                     placeholder="Ej: 5000"
                     value={String(field.value)}
-                    onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                    onChange={(e) =>
+                      field.onChange(Number(e.target.value) || 0)
+                    }
                     classNames={{
                       inputWrapper:
                         "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
@@ -92,7 +102,8 @@ export default function SettingsPage() {
                 )}
               />
               <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                Este valor se aplicará automáticamente en las cotizaciones cuando se active el envío.
+                Este valor se aplicará automáticamente en las cotizaciones
+                cuando se active el envío.
               </p>
             </div>
 

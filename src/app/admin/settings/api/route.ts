@@ -2,7 +2,11 @@ import { connectDB } from "@/lib/mongo";
 import Settings from "@/models/settings";
 import { z } from "zod";
 import { getSession } from "@/lib/dal";
-import { unauthorizedResponse, validateOrigin, safeErrorLog } from "@/lib/security";
+import {
+  unauthorizedResponse,
+  validateOrigin,
+  safeErrorLog,
+} from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
@@ -12,13 +16,14 @@ export async function GET() {
     if (!session) return unauthorizedResponse();
 
     await connectDB();
-    let settings = await Settings.findOne().lean();
-    if (!settings) {
-      // Crear configuración por defecto si no existe
-      settings = await Settings.create({ shippingCost: 0 });
-    }
+    const settings = await Settings.findOne().lean();
 
-    return Response.json({ success: true, settings });
+    // A GET request must never initialise persistent state. Keep the response
+    // contract stable for installations that have not saved settings yet.
+    return Response.json({
+      success: true,
+      settings: settings ?? { shippingCost: 0 },
+    });
   } catch (error) {
     safeErrorLog("Error getting settings", error);
     return new Response(JSON.stringify({ success: false }), { status: 500 });
@@ -30,8 +35,11 @@ export async function PUT(request: Request) {
     const session = await getSession();
     if (!session) return unauthorizedResponse();
 
-    if (!await validateOrigin(request)) {
-      return new Response(JSON.stringify({ success: false, message: "Origen no válido" }), { status: 403 });
+    if (!(await validateOrigin(request))) {
+      return new Response(
+        JSON.stringify({ success: false, message: "Origen no válido" }),
+        { status: 403 },
+      );
     }
 
     await connectDB();
@@ -44,7 +52,11 @@ export async function PUT(request: Request) {
     const result = schema.safeParse(body);
     if (!result.success) {
       return Response.json(
-        { success: false, msg: "Error en los parámetros", errors: result.error.errors },
+        {
+          success: false,
+          msg: "Error en los parámetros",
+          errors: result.error.errors,
+        },
         { status: 400 },
       );
     }

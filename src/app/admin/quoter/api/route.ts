@@ -125,9 +125,19 @@ export async function GET() {
 
     const quotersPending = quoters.filter((q: any) => q.status === "PENDIENTE");
     const quotersPayment = quoters.filter((q: any) => q.status === "PAGADO");
-    const quotersProcess = quoters.filter((q: any) => q.status === "EN PROCESO");
-    const quotersCompleted = quoters.filter((q: any) => q.status === "COMPLETA");
-    return Response.json({ success: true, quotersPending, quotersPayment, quotersProcess, quotersCompleted });
+    const quotersProcess = quoters.filter(
+      (q: any) => q.status === "EN PROCESO",
+    );
+    const quotersCompleted = quoters.filter(
+      (q: any) => q.status === "COMPLETA",
+    );
+    return Response.json({
+      success: true,
+      quotersPending,
+      quotersPayment,
+      quotersProcess,
+      quotersCompleted,
+    });
   } catch (error) {
     safeErrorLog("Error getting quoters", error);
     return new Response(JSON.stringify({ success: false }), {
@@ -143,19 +153,31 @@ export async function POST(request: Request) {
     if (!session) return unauthorizedResponse();
 
     // Validar origen de la solicitud (CSRF protection)
-    if (!await validateOrigin(request)) {
-      return new Response(JSON.stringify({ success: false, message: "Origen no válido" }), { status: 403 });
+    if (!(await validateOrigin(request))) {
+      return new Response(
+        JSON.stringify({ success: false, message: "Origen no válido" }),
+        { status: 403 },
+      );
     }
 
     await connectDB();
-    const { totalAmount, artist, dateLimit, products, customProducts, discount, shippingCost, shippingType } = await request.json();
+    const {
+      totalAmount,
+      artist,
+      dateLimit,
+      products,
+      customProducts,
+      discount,
+      shippingCost,
+      shippingType,
+    } = await request.json();
     const validationSchema = z.object({
       totalAmount: z.number(),
       artist: z.string(),
       dateLimit: z.string().optional(),
       discount: z.number().min(0).max(100).optional().default(0),
       shippingCost: z.number().min(0).optional().default(0),
-      shippingType: z.enum(['PAKET', 'REGION', 'EVENTO']).nullable().optional(),
+      shippingType: z.enum(["PAKET", "REGION", "EVENTO"]).nullable().optional(),
       products: z.array(
         z.object({
           product: z.string(), // Product ID
@@ -163,10 +185,12 @@ export async function POST(request: Request) {
             description: z.string(),
             price: z.number(),
           }),
-          productFinish: z.object({
-            description: z.string(),
-            price: z.number(),
-          }).optional(),
+          productFinish: z
+            .object({
+              description: z.string(),
+              price: z.number(),
+            })
+            .optional(),
           amount: z.number(),
           price: z.number(),
           multiplier: z.number().min(1).default(1),
@@ -180,13 +204,16 @@ export async function POST(request: Request) {
           ),
         }),
       ),
-      customProducts: z.array(
-        z.object({
-          description: z.string(),
-          price: z.number().min(0),
-          amount: z.number().min(1),
-        }),
-      ).optional().default([]),
+      customProducts: z
+        .array(
+          z.object({
+            description: z.string(),
+            price: z.number().min(0),
+            amount: z.number().min(1),
+          }),
+        )
+        .optional()
+        .default([]),
     });
     const validation = validationSchema.safeParse({
       totalAmount,
@@ -200,7 +227,11 @@ export async function POST(request: Request) {
     });
     if (!validation.success) {
       return new Response(
-        JSON.stringify({ success: false, msg: "Error en los parámetros", errors: validation.error.errors }),
+        JSON.stringify({
+          success: false,
+          msg: "Error en los parámetros",
+          errors: validation.error.errors,
+        }),
         {
           status: 400,
         },
@@ -212,7 +243,7 @@ export async function POST(request: Request) {
     const { sequence } = await Sequence.findOneAndUpdate(
       {},
       { $inc: { "sequence.quoter": 1 } },
-      { new: true, upsert: true }
+      { new: true, upsert: true },
     );
     const quoterNumber = sequence.quoter;
 
@@ -249,8 +280,11 @@ export async function PATCH(request: Request) {
     const session = await getSession();
     if (!session) return unauthorizedResponse();
 
-    if (!await validateOrigin(request)) {
-      return new Response(JSON.stringify({ success: false, message: "Origen no válido" }), { status: 403 });
+    if (!(await validateOrigin(request))) {
+      return new Response(
+        JSON.stringify({ success: false, message: "Origen no válido" }),
+        { status: 403 },
+      );
     }
 
     await connectDB();
@@ -258,12 +292,18 @@ export async function PATCH(request: Request) {
     const { action, quoterId, productIndex, invoiceNumber } = body;
 
     if (!action || !quoterId) {
-      return new Response(JSON.stringify({ success: false, message: "Parámetros requeridos" }), { status: 400 });
+      return new Response(
+        JSON.stringify({ success: false, message: "Parámetros requeridos" }),
+        { status: 400 },
+      );
     }
 
     // Validate action is one of the allowed values
     if (!VALID_ACTIONS.includes(action as QuoterAction)) {
-      return new Response(JSON.stringify({ success: false, message: "Acción no válida" }), { status: 400 });
+      return new Response(
+        JSON.stringify({ success: false, message: "Acción no válida" }),
+        { status: 400 },
+      );
     }
 
     // Validate quoterId is a valid MongoDB ObjectId
@@ -274,7 +314,7 @@ export async function PATCH(request: Request) {
       const { sequence } = await Sequence.findOneAndUpdate(
         {},
         { $inc: { "sequence.order": 1 } },
-        { new: true, upsert: true }
+        { new: true, upsert: true },
       );
       safeLog("New order sequence", sequence);
       const orderNumber = sequence.order;
@@ -286,11 +326,13 @@ export async function PATCH(request: Request) {
           orderNumber,
           $push: { statusChanges: { status: "PAGADO", date: new Date() } },
         },
-        { new: true }
+        { new: true },
       );
 
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
       return Response.json({ success: true, orderNumber });
     }
@@ -298,9 +340,18 @@ export async function PATCH(request: Request) {
     // Start order: PAGADO → EN PROCESO
     if (action === "START_ORDER") {
       const quoter = await Quoter.findById(quoterId);
-      if (!quoter) return new Response(JSON.stringify({ success: false }), { status: 404 });
+      if (!quoter)
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       if (quoter.status !== "PAGADO") {
-        return new Response(JSON.stringify({ success: false, message: "La orden debe estar en estado PAGADO" }), { status: 400 });
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "La orden debe estar en estado PAGADO",
+          }),
+          { status: 400 },
+        );
       }
       quoter.status = "EN PROCESO";
       quoter.statusChanges.push({ status: "EN PROCESO", date: new Date() });
@@ -311,17 +362,26 @@ export async function PATCH(request: Request) {
     // Update date limit (allowed while PAGADO)
     if (action === "UPDATE_DATE_LIMIT") {
       const { dateLimit } = body;
-      const dateLimitSchema = z.string().datetime({ offset: true }).nullable().optional();
+      const dateLimitSchema = z
+        .union([z.string().date(), z.string().datetime({ offset: true })])
+        .nullable()
+        .optional();
       const parsed = dateLimitSchema.safeParse(dateLimit ?? null);
       if (!parsed.success) {
-        return new Response(JSON.stringify({ success: false, message: "dateLimit inválida" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "dateLimit inválida" }),
+          { status: 400 },
+        );
       }
       const quoter = await Quoter.findByIdAndUpdate(
         quoterId,
         { dateLimit: parsed.data ? new Date(parsed.data) : null },
-        { new: true }
+        { new: true },
       );
-      if (!quoter) return new Response(JSON.stringify({ success: false }), { status: 404 });
+      if (!quoter)
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       return Response.json({ success: true });
     }
 
@@ -334,10 +394,12 @@ export async function PATCH(request: Request) {
           status: "ANULADO",
           $push: { statusChanges: { status: "ANULADO", date: new Date() } },
         },
-        { new: true }
+        { new: true },
       );
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
       return Response.json({ success: true });
     }
@@ -345,19 +407,31 @@ export async function PATCH(request: Request) {
     // Toggle product isFinished
     if (action === "TOGGLE_PRODUCT") {
       if (typeof productIndex !== "number" || productIndex < 0) {
-        return new Response(JSON.stringify({ success: false, message: "productIndex requerido" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "productIndex requerido" }),
+          { status: 400 },
+        );
       }
 
       const quoter = await Quoter.findById(quoterId);
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
 
       if (productIndex >= quoter.products.length) {
-        return new Response(JSON.stringify({ success: false, message: "productIndex fuera de rango" }), { status: 400 });
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "productIndex fuera de rango",
+          }),
+          { status: 400 },
+        );
       }
 
-      quoter.products[productIndex].isFinished = !quoter.products[productIndex].isFinished;
+      quoter.products[productIndex].isFinished =
+        !quoter.products[productIndex].isFinished;
 
       // Check if all products AND custom products are finished — only auto-complete from EN PROCESO
       const allFinished =
@@ -375,19 +449,31 @@ export async function PATCH(request: Request) {
     // Toggle custom product isFinished
     if (action === "TOGGLE_CUSTOM_PRODUCT") {
       if (typeof productIndex !== "number" || productIndex < 0) {
-        return new Response(JSON.stringify({ success: false, message: "productIndex requerido" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "productIndex requerido" }),
+          { status: 400 },
+        );
       }
 
       const quoter = await Quoter.findById(quoterId);
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
 
       if (productIndex >= quoter.customProducts.length) {
-        return new Response(JSON.stringify({ success: false, message: "productIndex fuera de rango" }), { status: 400 });
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "productIndex fuera de rango",
+          }),
+          { status: 400 },
+        );
       }
 
-      quoter.customProducts[productIndex].isFinished = !quoter.customProducts[productIndex].isFinished;
+      quoter.customProducts[productIndex].isFinished =
+        !quoter.customProducts[productIndex].isFinished;
 
       // Check if all products AND custom products are finished
       const allFinished =
@@ -404,19 +490,28 @@ export async function PATCH(request: Request) {
 
     // Assign invoice/receipt number
     if (action === "SET_INVOICE") {
-      const invoiceSchema = z.string().min(1).max(50).regex(/^[a-zA-Z0-9\-]+$/);
+      const invoiceSchema = z
+        .string()
+        .min(1)
+        .max(50)
+        .regex(/^[a-zA-Z0-9\-]+$/);
       const parsedInvoice = invoiceSchema.safeParse(invoiceNumber);
       if (!parsedInvoice.success) {
-        return new Response(JSON.stringify({ success: false, message: "invoiceNumber inválido" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "invoiceNumber inválido" }),
+          { status: 400 },
+        );
       }
 
       const quoter = await Quoter.findByIdAndUpdate(
         quoterId,
         { invoiceNumber: parsedInvoice.data },
-        { new: true }
+        { new: true },
       );
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
       return Response.json({ success: true });
     }
@@ -425,16 +520,24 @@ export async function PATCH(request: Request) {
     if (action === "UPDATE_SHIPPING") {
       const { shippingCost, shippingType } = body;
       if (typeof shippingCost !== "number" || shippingCost < 0) {
-        return new Response(JSON.stringify({ success: false, message: "shippingCost inválido" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "shippingCost inválido" }),
+          { status: 400 },
+        );
       }
-      const validShippingTypes = ['PAKET', 'REGION', 'EVENTO', null];
+      const validShippingTypes = ["PAKET", "REGION", "EVENTO", null];
       if (!validShippingTypes.includes(shippingType ?? null)) {
-        return new Response(JSON.stringify({ success: false, message: "shippingType inválido" }), { status: 400 });
+        return new Response(
+          JSON.stringify({ success: false, message: "shippingType inválido" }),
+          { status: 400 },
+        );
       }
 
       const quoter = await Quoter.findById(quoterId);
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
 
       const prevShipping = quoter.shippingCost ?? 0;
@@ -444,47 +547,101 @@ export async function PATCH(request: Request) {
       quoter.totalAmount = (quoter.totalAmount ?? 0) + delta;
       await quoter.save();
 
-      return Response.json({ success: true, shippingCost, shippingType: quoter.shippingType, totalAmount: quoter.totalAmount });
+      return Response.json({
+        success: true,
+        shippingCost,
+        shippingType: quoter.shippingType,
+        totalAmount: quoter.totalAmount,
+      });
     }
 
     // Edit pending quotation (products, quantities, custom products, discount)
     if (action === "EDIT_QUOTER") {
-      const { products, customProducts, discount, shippingCost, shippingType, totalAmount } = body;
+      const {
+        products,
+        customProducts,
+        discount,
+        shippingCost,
+        shippingType,
+        totalAmount,
+      } = body;
 
       const editSchema = z.object({
         totalAmount: z.number(),
         discount: z.number().min(0).max(100).default(0),
         shippingCost: z.number().min(0).default(0),
-        shippingType: z.enum(['PAKET', 'REGION', 'EVENTO']).nullable().optional(),
-        products: z.array(z.object({
-          product: z.string(),
-          productType: z.object({ description: z.string(), price: z.number() }),
-          productFinish: z.object({ description: z.string(), price: z.number() }).optional(),
-          amount: z.number().min(0),
-          price: z.number().min(0),
-          multiplier: z.number().min(1).default(1),
-          isFinished: z.boolean(),
-          extras: z.array(z.object({ amount: z.number(), description: z.string(), price: z.number() })),
-        })),
-        customProducts: z.array(z.object({
-          description: z.string(),
-          price: z.number().min(0),
-          amount: z.number().min(0),
-          isFinished: z.boolean().optional(),
-        })).default([]),
+        shippingType: z
+          .enum(["PAKET", "REGION", "EVENTO"])
+          .nullable()
+          .optional(),
+        products: z.array(
+          z.object({
+            product: z.string(),
+            productType: z.object({
+              description: z.string(),
+              price: z.number(),
+            }),
+            productFinish: z
+              .object({ description: z.string(), price: z.number() })
+              .optional(),
+            amount: z.number().min(0),
+            price: z.number().min(0),
+            multiplier: z.number().min(1).default(1),
+            isFinished: z.boolean(),
+            extras: z.array(
+              z.object({
+                amount: z.number(),
+                description: z.string(),
+                price: z.number(),
+              }),
+            ),
+          }),
+        ),
+        customProducts: z
+          .array(
+            z.object({
+              description: z.string(),
+              price: z.number().min(0),
+              amount: z.number().min(0),
+              isFinished: z.boolean().optional(),
+            }),
+          )
+          .default([]),
       });
 
-      const validation = editSchema.safeParse({ totalAmount, discount, shippingCost, shippingType, products, customProducts });
+      const validation = editSchema.safeParse({
+        totalAmount,
+        discount,
+        shippingCost,
+        shippingType,
+        products,
+        customProducts,
+      });
       if (!validation.success) {
-        return new Response(JSON.stringify({ success: false, message: "Parámetros inválidos", errors: validation.error.errors }), { status: 400 });
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "Parámetros inválidos",
+            errors: validation.error.errors,
+          }),
+          { status: 400 },
+        );
       }
 
       const quoter = await Quoter.findById(quoterId);
       if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), { status: 404 });
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
       }
       if (quoter.status !== "PENDIENTE") {
-        return new Response(JSON.stringify({ success: false, message: "Solo se pueden editar cotizaciones pendientes" }), { status: 400 });
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "Solo se pueden editar cotizaciones pendientes",
+          }),
+          { status: 400 },
+        );
       }
 
       quoter.products = validation.data.products;
@@ -498,7 +655,10 @@ export async function PATCH(request: Request) {
       return Response.json({ success: true });
     }
 
-    return new Response(JSON.stringify({ success: false, message: "Acción no válida" }), { status: 400 });
+    return new Response(
+      JSON.stringify({ success: false, message: "Acción no válida" }),
+      { status: 400 },
+    );
   } catch (error) {
     safeErrorLog("Error updating quoter", error);
     return new Response(JSON.stringify({ success: false }), { status: 500 });

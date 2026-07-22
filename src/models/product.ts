@@ -1,5 +1,10 @@
 import { Document, Schema, model } from "mongoose";
-import { IProductPrice, IProductType, ProductPriceSchema, ProductTypeSchema } from "@/interfaces/ProductInterface";
+import {
+  IProductPrice,
+  IProductType,
+  ProductPriceSchema,
+  ProductTypeSchema,
+} from "@/interfaces/ProductInterface";
 interface IProduct extends Document {
   name: string;
   types: IProductType[]; // Product types
@@ -31,7 +36,9 @@ try {
 
 // Force the model to use the new schema
 if (Product.schema !== ProductSchema) {
-  Product = model<IProduct>("Product", ProductSchema, "products", { overwriteModels: true });
+  Product = model<IProduct>("Product", ProductSchema, "products", {
+    overwriteModels: true,
+  });
 }
 
 export default Product;

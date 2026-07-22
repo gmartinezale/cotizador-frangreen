@@ -4,16 +4,19 @@ import { NextRequest } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ quoterNumber: string }> }
+  { params }: { params: Promise<{ quoterNumber: string }> },
 ) {
   try {
     const { quoterNumber } = await params;
     const number = parseInt(quoterNumber, 10);
 
     if (isNaN(number)) {
-      return new Response(JSON.stringify({ success: false, message: "Número inválido" }), {
-        status: 400,
-      });
+      return new Response(
+        JSON.stringify({ success: false, message: "Número inválido" }),
+        {
+          status: 400,
+        },
+      );
     }
 
     await connectDB();
@@ -23,9 +26,12 @@ export async function GET(
       .lean();
 
     if (!quoter) {
-      return new Response(JSON.stringify({ success: false, message: "Cotización no encontrada" }), {
-        status: 404,
-      });
+      return new Response(
+        JSON.stringify({ success: false, message: "Cotización no encontrada" }),
+        {
+          status: 404,
+        },
+      );
     }
 
     return Response.json({ success: true, quoter });

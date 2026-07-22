@@ -58,7 +58,7 @@ export async function updateSession() {
   }
 
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 horas
-  
+
   cookieStore.set("session", session, {
     httpOnly: true,
     secure: true,

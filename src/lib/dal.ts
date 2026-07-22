@@ -25,7 +25,7 @@ export const getUser = cache(async () => {
   try {
     await connectDB();
     const user = await User.findById(session.userId).select(
-      "id name email createdAt"
+      "id name email createdAt",
     );
 
     return user;

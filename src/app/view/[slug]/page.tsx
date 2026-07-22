@@ -9,7 +9,7 @@ interface ViewQuoterPageProps {
 
 export default async function ViewQuoterPage({ params }: ViewQuoterPageProps) {
   const { slug } = await params;
-  
+
   // Parse slug: "cotizacion-1001" → 1001
   const match = slug.match(/^cotizacion-(\d+)$/);
   if (!match) {

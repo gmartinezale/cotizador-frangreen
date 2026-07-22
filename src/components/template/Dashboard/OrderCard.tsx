@@ -1,10 +1,18 @@
 "use client";
 
-import { Quoter, ProductsQuoter, CustomProduct, SHIPPING_LABELS, SHIPPING_OPTIONS, ShippingType } from "@/entities/Quoter";
+import {
+  Quoter,
+  ProductsQuoter,
+  CustomProduct,
+  SHIPPING_LABELS,
+  SHIPPING_OPTIONS,
+  ShippingType,
+} from "@/entities/Quoter";
 import { ProductDoc } from "@/entities/Product";
 import { QuoterRepository } from "@/data/quoter.repository";
 import { SettingsRepository } from "@/data/settings.repository";
 import formatCurrency from "@/utils/formatCurrency";
+import { formatCalendarDate } from "@/utils/formatCalendarDate";
 import {
   Card,
   CardBody,
@@ -35,6 +43,28 @@ interface OrderCardProps {
   quoter: Quoter;
 }
 
+function getProductName(product: string | ProductDoc): string {
+  return typeof product === "object" && product !== null
+    ? (product.name ?? "")
+    : String(product);
+}
+
+function getProductMultiplier(item: ProductsQuoter): number {
+  if (item.multiplier && item.multiplier > 1) return item.multiplier;
+  const types =
+    typeof item.product === "object" && item.product !== null
+      ? (
+          item.product as ProductDoc & {
+            types?: Array<{ description: string; multiplier?: number }>;
+          }
+        ).types
+      : undefined;
+  const matched = types?.find(
+    (type) => type.description === item.productType?.description,
+  );
+  return matched?.multiplier && matched.multiplier > 1 ? matched.multiplier : 1;
+}
+
 // ── Reducer ──────────────────────────────────────────────────────────────────
 type OrderCardState = {
   showModal: boolean;
@@ -60,7 +90,10 @@ type OrderCardAction =
   | { type: "SET_SHIPPING_TYPE"; payload: string | null }
   | { type: "SET_CONFIGURED_SHIPPING"; payload: number };
 
-function orderCardReducer(state: OrderCardState, action: OrderCardAction): OrderCardState {
+function orderCardReducer(
+  state: OrderCardState,
+  action: OrderCardAction,
+): OrderCardState {
   switch (action.type) {
     case "OPEN_MODAL":
       return { ...state, showModal: true };
@@ -76,14 +109,20 @@ function orderCardReducer(state: OrderCardState, action: OrderCardAction): Order
       return { ...state, products: action.payload };
     case "TOGGLE_PRODUCT": {
       const updated = [...state.products];
-      updated[action.index] = { ...updated[action.index], isFinished: !updated[action.index].isFinished };
+      updated[action.index] = {
+        ...updated[action.index],
+        isFinished: !updated[action.index].isFinished,
+      };
       return { ...state, products: updated };
     }
     case "SET_CUSTOM_PRODUCTS":
       return { ...state, customProducts: action.payload };
     case "TOGGLE_CUSTOM_PRODUCT": {
       const updated = [...state.customProducts];
-      updated[action.index] = { ...updated[action.index], isFinished: !updated[action.index].isFinished };
+      updated[action.index] = {
+        ...updated[action.index],
+        isFinished: !updated[action.index].isFinished,
+      };
       return { ...state, customProducts: updated };
     }
     case "SET_SHIPPING_TYPE":
@@ -106,15 +145,25 @@ export default function OrderCard({ quoter }: OrderCardProps) {
       : "",
     products: quoter.products || [],
     customProducts: quoter.customProducts || [],
-    shippingType: (quoter.shippingType ?? ((quoter.shippingCost ?? 0) > 0 ? 'PAKET' : null)) as string | null,
+    shippingType: (quoter.shippingType ??
+      ((quoter.shippingCost ?? 0) > 0 ? "PAKET" : null)) as string | null,
     configuredShipping: quoter.shippingCost ?? 0,
   });
-  const { showModal, loading, invoiceInput, dateValue, products, customProducts, shippingType, configuredShipping } = state;
+  const {
+    showModal,
+    loading,
+    invoiceInput,
+    dateValue,
+    products,
+    customProducts,
+    shippingType,
+    configuredShipping,
+  } = state;
   const { showToast } = useContext(ToastContext);
   const router = useRouter();
 
   const formattedDate = quoter.dateLimit
-    ? new Date(quoter.dateLimit).toLocaleDateString("es-CL", {
+    ? formatCalendarDate(quoter.dateLimit, "es-CL", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -125,7 +174,11 @@ export default function OrderCard({ quoter }: OrderCardProps) {
     SettingsRepository.instance()
       .getSettings()
       .then((data) => {
-        if (data.success) dispatch({ type: "SET_CONFIGURED_SHIPPING", payload: data.settings.shippingCost });
+        if (data.success)
+          dispatch({
+            type: "SET_CONFIGURED_SHIPPING",
+            payload: data.settings.shippingCost,
+          });
       })
       .catch(() => {});
   }, []);
@@ -137,24 +190,6 @@ export default function OrderCard({ quoter }: OrderCardProps) {
   const progressPercent =
     totalCount > 0 ? Math.round((finishedCount / totalCount) * 100) : 0;
 
-  const getProductName = (product: string | ProductDoc): string => {
-    if (typeof product === "object" && product !== null) {
-      return product.name || "";
-    }
-    return String(product);
-  };
-
-  // Retroactive multiplier: prefers stored value; falls back to matching type by description in product catalog
-  const getProductMultiplier = (item: typeof products[number]): number => {
-    if (item.multiplier && item.multiplier > 1) return item.multiplier;
-    const productObj = item.product as any;
-    if (productObj?.types) {
-      const matched = productObj.types.find((t: any) => t.description === item.productType?.description);
-      if (matched?.multiplier && matched.multiplier > 1) return matched.multiplier;
-    }
-    return 1;
-  };
-
   const handleToggleProduct = async (index: number) => {
     dispatch({ type: "SET_LOADING", payload: true });
     try {
@@ -163,7 +198,11 @@ export default function OrderCard({ quoter }: OrderCardProps) {
       if (res.success) {
         dispatch({ type: "TOGGLE_PRODUCT", index });
         if (res.allFinished) {
-          showToast(true, "¡Orden completada!", "Todos los productos están listos");
+          showToast(
+            true,
+            "¡Orden completada!",
+            "Todos los productos están listos",
+          );
           dispatch({ type: "CLOSE_MODAL" });
           router.refresh();
         }
@@ -185,7 +224,11 @@ export default function OrderCard({ quoter }: OrderCardProps) {
       if (res.success) {
         dispatch({ type: "TOGGLE_CUSTOM_PRODUCT", index });
         if (res.allFinished) {
-          showToast(true, "¡Orden completada!", "Todos los productos están listos");
+          showToast(
+            true,
+            "¡Orden completada!",
+            "Todos los productos están listos",
+          );
           dispatch({ type: "CLOSE_MODAL" });
           router.refresh();
         }
@@ -205,7 +248,7 @@ export default function OrderCard({ quoter }: OrderCardProps) {
     try {
       const res = await QuoterRepository.instance().updateDateLimit(
         quoter._id!,
-        dateValue
+        dateValue,
       );
       if (res.success) {
         showToast(true, "Fecha de entrega actualizada");
@@ -248,10 +291,13 @@ export default function OrderCard({ quoter }: OrderCardProps) {
     dispatch({ type: "SET_LOADING", payload: true });
     try {
       const repo = QuoterRepository.instance();
-      const newCost = newType === 'PAKET' ? configuredShipping : 0;
+      const newCost = newType === "PAKET" ? configuredShipping : 0;
       const res = await repo.updateShipping(quoter._id!, newCost, newType);
       if (res.success) {
-        showToast(true, newType ? SHIPPING_LABELS[newType as ShippingType] : "Sin envío");
+        showToast(
+          true,
+          newType ? SHIPPING_LABELS[newType as ShippingType] : "Sin envío",
+        );
         router.refresh();
       } else {
         dispatch({ type: "SET_SHIPPING_TYPE", payload: prevType });
@@ -274,8 +320,11 @@ export default function OrderCard({ quoter }: OrderCardProps) {
 
   return (
     <>
-      <Card className="border border-gray-700 bg-white dark:bg-gray-800/50 transition-all hover:border-primary/50 cursor-pointer">
-        <CardBody className="p-4 space-y-3" onClick={() => dispatch({ type: "OPEN_MODAL" })}>
+      <Card className="border border-gray-700 bg-white dark:bg-gray-800/50 transition-colors hover:border-primary/50 cursor-pointer">
+        <CardBody
+          className="p-4 space-y-3"
+          onClick={() => dispatch({ type: "OPEN_MODAL" })}
+        >
           {/* Header */}
           <div className="flex justify-between items-start">
             <div className="min-w-0 flex-1">
@@ -287,8 +336,10 @@ export default function OrderCard({ quoter }: OrderCardProps) {
               </p>
             </div>
             <span className="text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/40 px-2 py-0.5 rounded-full shrink-0">
-            {quoter.shippingType ? SHIPPING_LABELS[quoter.shippingType as ShippingType] : "Sin envío"}
-          </span>
+              {quoter.shippingType
+                ? SHIPPING_LABELS[quoter.shippingType as ShippingType]
+                : "Sin envío"}
+            </span>
           </div>
 
           {/* Progress bar */}
@@ -325,7 +376,9 @@ export default function OrderCard({ quoter }: OrderCardProps) {
             )}
             {formattedDate && (
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Fecha de entrega</span>
+                <span className="text-gray-500 dark:text-gray-400">
+                  Fecha de entrega
+                </span>
                 <span className="text-gray-600 dark:text-gray-300">
                   {formattedDate}
                 </span>
@@ -333,7 +386,9 @@ export default function OrderCard({ quoter }: OrderCardProps) {
             )}
             {shippingType && (
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500 dark:text-gray-400">Entrega</span>
+                <span className="text-gray-500 dark:text-gray-400">
+                  Entrega
+                </span>
                 <span className="text-blue-500 dark:text-blue-400 font-medium">
                   {SHIPPING_LABELS[shippingType as ShippingType]}
                 </span>
@@ -342,7 +397,10 @@ export default function OrderCard({ quoter }: OrderCardProps) {
           </div>
 
           {/* Actions */}
-          <div className="flex gap-1.5 pt-1" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="flex gap-1.5 pt-1"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Button
               size="sm"
               variant="flat"
@@ -410,7 +468,7 @@ export default function OrderCard({ quoter }: OrderCardProps) {
               {products.map((product, index) => (
                 <div
                   key={index}
-                  className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
+                  className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
                     product.isFinished
                       ? "bg-success/5 border-success/30"
                       : "bg-gray-50 dark:bg-gray-700/30 border-gray-200 dark:border-gray-600"
@@ -435,10 +493,13 @@ export default function OrderCard({ quoter }: OrderCardProps) {
                         {getProductName(product.product)}
                       </p>
                       <p className="text-sm text-gray-400">
-                        {product.productType?.description} {product.productFinish?.description} — Cant: {product.amount}
+                        {product.productType?.description}{" "}
+                        {product.productFinish?.description} — Cant:{" "}
+                        {product.amount}
                         {getProductMultiplier(product) > 1 && (
                           <span className="ml-1 text-purple-500 dark:text-purple-400">
-                            ({product.amount * getProductMultiplier(product)} uds.)
+                            ({product.amount * getProductMultiplier(product)}{" "}
+                            uds.)
                           </span>
                         )}
                       </p>
@@ -448,7 +509,10 @@ export default function OrderCard({ quoter }: OrderCardProps) {
                             Extras
                           </p>
                           {product.extras.map((extra, extraIdx) => (
-                            <div key={extraIdx} className="flex items-center gap-1.5">
+                            <div
+                              key={extraIdx}
+                              className="flex items-center gap-1.5"
+                            >
                               <span className="w-1.5 h-1.5 rounded-full bg-orange-400 dark:bg-orange-500 shrink-0" />
                               <p className="text-xs text-gray-700 dark:text-gray-300">
                                 {extra.description}
@@ -478,7 +542,7 @@ export default function OrderCard({ quoter }: OrderCardProps) {
                 {customProducts.map((cp, idx) => (
                   <div
                     key={idx}
-                    className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
+                    className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
                       cp.isFinished
                         ? "bg-success/5 border-success/30"
                         : "bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-700/50"
@@ -502,7 +566,9 @@ export default function OrderCard({ quoter }: OrderCardProps) {
                         >
                           {cp.description}
                         </p>
-                        <p className="text-xs text-gray-500">Cant: {cp.amount}</p>
+                        <p className="text-xs text-gray-500">
+                          Cant: {cp.amount}
+                        </p>
                       </div>
                     </div>
                     <p className="text-sm font-medium text-gray-700 dark:text-gray-300 shrink-0 ml-2">
@@ -523,10 +589,14 @@ export default function OrderCard({ quoter }: OrderCardProps) {
               </h4>
               <div className="flex gap-2">
                 <input
+                  aria-label="Fecha de entrega"
                   type="date"
                   value={dateValue}
                   onChange={(e) =>
-                    dispatch({ type: "SET_DATE_VALUE", payload: e.target.value })
+                    dispatch({
+                      type: "SET_DATE_VALUE",
+                      payload: e.target.value,
+                    })
                   }
                   className="flex-1 text-sm bg-transparent border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-1 focus:ring-primary"
                 />
@@ -550,10 +620,13 @@ export default function OrderCard({ quoter }: OrderCardProps) {
               </h4>
               <div className="flex gap-2">
                 <Input
+                  aria-label="Folio Factura o Boleta"
                   size="sm"
                   placeholder="Ej: FAC-001"
                   value={invoiceInput}
-                  onValueChange={(v) => dispatch({ type: "SET_INVOICE_INPUT", payload: v })}
+                  onValueChange={(v) =>
+                    dispatch({ type: "SET_INVOICE_INPUT", payload: v })
+                  }
                   className="flex-1"
                 />
                 <Button
@@ -569,7 +642,9 @@ export default function OrderCard({ quoter }: OrderCardProps) {
 
             {/* Shipping type selector */}
             <div className="space-y-1.5">
-              <p className="text-sm font-semibold text-gray-900 dark:text-white">Tipo de entrega</p>
+              <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                Tipo de entrega
+              </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {SHIPPING_OPTIONS.map((opt) => (
                   <button
@@ -579,12 +654,13 @@ export default function OrderCard({ quoter }: OrderCardProps) {
                     onClick={() => handleChangeShipping(opt.key)}
                     className={`text-xs px-2 py-1.5 rounded border transition-colors ${
                       shippingType === opt.key
-                        ? 'border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium'
-                        : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600'
+                        ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium"
+                        : "border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600"
                     }`}
                   >
-                    {opt.key === null ? 'Sin envío'
-                      : opt.key === 'PAKET' && configuredShipping > 0
+                    {opt.key === null
+                      ? "Sin envío"
+                      : opt.key === "PAKET" && configuredShipping > 0
                         ? `PAKET (${formatCurrency(configuredShipping)})`
                         : opt.label}
                   </button>
@@ -603,7 +679,10 @@ export default function OrderCard({ quoter }: OrderCardProps) {
             </div>
           </ModalBody>
           <ModalFooter>
-            <Button variant="light" onPress={() => dispatch({ type: "CLOSE_MODAL" })}>
+            <Button
+              variant="light"
+              onPress={() => dispatch({ type: "CLOSE_MODAL" })}
+            >
               Cerrar
             </Button>
             <Button

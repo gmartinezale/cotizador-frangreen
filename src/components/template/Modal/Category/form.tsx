@@ -76,8 +76,8 @@ export function FormCategory({
             />
           )}
         />
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           color="primary"
           isLoading={isSaving}
           className="w-full"

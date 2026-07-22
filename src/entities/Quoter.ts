@@ -1,12 +1,12 @@
 import { ProductDoc } from "./Product";
 
 // Shipping / delivery types
-export type ShippingType = 'PAKET' | 'REGION' | 'EVENTO';
+export type ShippingType = "PAKET" | "REGION" | "EVENTO";
 
 export const SHIPPING_LABELS: Record<ShippingType, string> = {
-  PAKET: 'Envío por PAKET',
-  REGION: 'Envío a región',
-  EVENTO: 'Entrega en evento',
+  PAKET: "Envío por PAKET",
+  REGION: "Envío a región",
+  EVENTO: "Entrega en evento",
 };
 
 export const SHIPPING_OPTIONS: Array<{
@@ -14,10 +14,10 @@ export const SHIPPING_OPTIONS: Array<{
   label: string;
   hasCost: boolean;
 }> = [
-  { key: null, label: 'Sin envío', hasCost: false },
-  { key: 'PAKET', label: 'Envío por PAKET', hasCost: true },
-  { key: 'REGION', label: 'Envío a región', hasCost: false },
-  { key: 'EVENTO', label: 'Entrega en evento', hasCost: false },
+  { key: null, label: "Sin envío", hasCost: false },
+  { key: "PAKET", label: "Envío por PAKET", hasCost: true },
+  { key: "REGION", label: "Envío a región", hasCost: false },
+  { key: "EVENTO", label: "Entrega en evento", hasCost: false },
 ];
 
 // Extra product added to quotation

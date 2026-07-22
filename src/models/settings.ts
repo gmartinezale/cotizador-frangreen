@@ -11,6 +11,7 @@ const SettingsSchema = new Schema<ISettings>(
   { timestamps: true },
 );
 
-const Settings = models.Settings || model<ISettings>("Settings", SettingsSchema);
+const Settings =
+  models.Settings || model<ISettings>("Settings", SettingsSchema);
 
 export default Settings;

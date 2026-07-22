@@ -4,6 +4,7 @@ import { Quoter } from "@/entities/Quoter";
 import { SHIPPING_LABELS, ShippingType } from "@/entities/Quoter";
 import { QuoterRepository } from "@/data/quoter.repository";
 import formatCurrency from "@/utils/formatCurrency";
+import { formatCalendarDate } from "@/utils/formatCalendarDate";
 import { Card, CardBody, Button, Tooltip } from "@heroui/react";
 import {
   DocumentArrowDownIcon,
@@ -28,7 +29,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
   const [dateValue, setDateValue] = useState(
     quoter.dateLimit
       ? new Date(quoter.dateLimit).toISOString().split("T")[0]
-      : ""
+      : "",
   );
   const [editingInvoice, setEditingInvoice] = useState(false);
   const [invoiceValue, setInvoiceValue] = useState(quoter.invoiceNumber || "");
@@ -39,7 +40,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
     (quoter.products?.length || 0) + (quoter.customProducts?.length || 0);
 
   const formattedDate = quoter.dateLimit
-    ? new Date(quoter.dateLimit).toLocaleDateString("es-CL", {
+    ? formatCalendarDate(quoter.dateLimit, "es-CL", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -69,7 +70,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
     try {
       const res = await QuoterRepository.instance().setInvoiceNumber(
         quoter._id!,
-        invoiceValue.trim()
+        invoiceValue.trim(),
       );
       if (res.success) {
         showToast(true, "Folio guardado");
@@ -90,7 +91,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
     try {
       const res = await QuoterRepository.instance().updateDateLimit(
         quoter._id!,
-        dateValue
+        dateValue,
       );
       if (res.success) {
         showToast(true, "Fecha de entrega actualizada");
@@ -107,7 +108,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
   };
 
   return (
-    <Card className="border border-amber-400/40 bg-amber-50/20 dark:bg-amber-900/10 transition-all">
+    <Card className="border border-amber-400/40 bg-amber-50/20 dark:bg-amber-900/10">
       <CardBody className="p-4 space-y-3">
         {/* Header */}
         <div className="flex justify-between items-start">
@@ -120,7 +121,9 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
             </p>
           </div>
           <span className="text-xs font-medium text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/40 px-2 py-0.5 rounded-full shrink-0">
-            {quoter.shippingType ? SHIPPING_LABELS[quoter.shippingType as ShippingType] : "Sin envío"}
+            {quoter.shippingType
+              ? SHIPPING_LABELS[quoter.shippingType as ShippingType]
+              : "Sin envío"}
           </span>
         </div>
 
@@ -152,7 +155,6 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
               </span>
             </div>
           )}
-
         </div>
 
         {/* Editable folio */}
@@ -160,6 +162,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
           {editingInvoice ? (
             <div className="flex items-center gap-1.5">
               <input
+                aria-label="Folio Factura o Boleta"
                 type="text"
                 value={invoiceValue}
                 onChange={(e) => setInvoiceValue(e.target.value)}
@@ -212,6 +215,7 @@ export default function PaymentCard({ quoter }: PaymentCardProps) {
           {editingDate ? (
             <div className="flex items-center gap-1.5">
               <input
+                aria-label="Fecha de entrega"
                 type="date"
                 value={dateValue}
                 onChange={(e) => setDateValue(e.target.value)}

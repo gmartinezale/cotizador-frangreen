@@ -27,14 +27,20 @@ export function TotalAmount({
         <div className="space-y-2">
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
-            <span className="text-gray-900 dark:text-white font-medium">{formatCurrency(subtotal)}</span>
+            <span className="text-gray-900 dark:text-white font-medium">
+              {formatCurrency(subtotal)}
+            </span>
           </div>
-          
+
           {discount > 0 && (
             <>
               <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Descuento ({discount}%):</span>
-                <span className="text-red-500 dark:text-red-400 font-medium">-{formatCurrency(discountAmount)}</span>
+                <span className="text-gray-600 dark:text-gray-400">
+                  Descuento ({discount}%):
+                </span>
+                <span className="text-red-500 dark:text-red-400 font-medium">
+                  -{formatCurrency(discountAmount)}
+                </span>
               </div>
               <Divider className="bg-gray-200 dark:bg-gray-700" />
             </>
@@ -42,14 +48,22 @@ export function TotalAmount({
 
           {(shippingCost > 0 || shippingLabel) && (
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-600 dark:text-gray-400">{shippingLabel ?? 'Envío'}:</span>
-              <span className="text-gray-900 dark:text-white font-medium">{shippingCost > 0 ? formatCurrency(shippingCost) : 'Sin costo'}</span>
+              <span className="text-gray-600 dark:text-gray-400">
+                {shippingLabel ?? "Envío"}:
+              </span>
+              <span className="text-gray-900 dark:text-white font-medium">
+                {shippingCost > 0 ? formatCurrency(shippingCost) : "Sin costo"}
+              </span>
             </div>
           )}
-          
+
           <div className="flex justify-between items-center pt-1">
-            <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">Total:</span>
-            <span className="text-xl font-bold text-green-600 dark:text-green-400">{formatCurrency(totalCalculate)}</span>
+            <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+              Total:
+            </span>
+            <span className="text-xl font-bold text-green-600 dark:text-green-400">
+              {formatCurrency(totalCalculate)}
+            </span>
           </div>
         </div>
       </CardBody>

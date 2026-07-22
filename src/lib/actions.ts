@@ -27,18 +27,19 @@ export type FormState =
 
 export async function authenticate(
   prevState: FormState,
-  formData: FormData
+  formData: FormData,
 ): Promise<FormState> {
   // Rate limiting: 5 intentos por minuto por IP
   const clientIP = await getClientIP();
   const rateLimitResult = await checkRateLimit(`login:${clientIP}`, {
     windowMs: 60000, // 1 minuto
-    maxRequests: 5,  // 5 intentos máximos
+    maxRequests: 5, // 5 intentos máximos
   });
 
   if (!rateLimitResult.success) {
     return {
-      message: "Demasiados intentos. Espera un momento antes de intentar de nuevo.",
+      message:
+        "Demasiados intentos. Espera un momento antes de intentar de nuevo.",
     };
   }
 

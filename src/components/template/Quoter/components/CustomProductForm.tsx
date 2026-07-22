@@ -1,7 +1,15 @@
 "use client";
 import { ChangeEvent } from "react";
 import { CustomProduct } from "@/entities/Quoter";
-import { Card, CardHeader, CardBody, Divider, Chip, Button, Input } from "@heroui/react";
+import {
+  Card,
+  CardHeader,
+  CardBody,
+  Divider,
+  Chip,
+  Button,
+  Input,
+} from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 import formatCurrency from "@/utils/formatCurrency";
 
@@ -19,34 +27,43 @@ export function CustomProductForm({
   const currentProduct = customProducts[index];
 
   const handleDescriptionChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const updatedProducts = [...customProducts];
-    updatedProducts[index].description = e.target.value;
-    setCustomProducts(updatedProducts);
+    setCustomProducts(
+      customProducts.map((product, productIndex) =>
+        productIndex === index
+          ? { ...product, description: e.target.value }
+          : product,
+      ),
+    );
   };
 
   const handlePriceChange = (e: ChangeEvent<HTMLInputElement>) => {
     const price = parseFloat(e.target.value) || 0;
-    const updatedProducts = [...customProducts];
-    updatedProducts[index].price = price;
-    setCustomProducts(updatedProducts);
+    setCustomProducts(
+      customProducts.map((product, productIndex) =>
+        productIndex === index ? { ...product, price } : product,
+      ),
+    );
   };
 
   const handleAmountChange = (e: ChangeEvent<HTMLInputElement>) => {
     const amount = parseInt(e.target.value) || 0;
-    const updatedProducts = [...customProducts];
-    updatedProducts[index].amount = amount;
-    setCustomProducts(updatedProducts);
+    setCustomProducts(
+      customProducts.map((product, productIndex) =>
+        productIndex === index ? { ...product, amount } : product,
+      ),
+    );
   };
 
   const handleRemove = () => {
-    const updatedProducts = [...customProducts];
-    updatedProducts.splice(index, 1);
-    setCustomProducts(updatedProducts);
+    setCustomProducts(
+      customProducts.filter((_, productIndex) => productIndex !== index),
+    );
   };
 
-  const subtotal = currentProduct?.price && currentProduct?.amount 
-    ? currentProduct.price * currentProduct.amount 
-    : 0;
+  const subtotal =
+    currentProduct?.price && currentProduct?.amount
+      ? currentProduct.price * currentProduct.amount
+      : 0;
 
   return (
     <Card className="mt-3 sm:mt-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700/50">
@@ -76,15 +93,20 @@ export function CustomProductForm({
       <CardBody className="gap-3 sm:gap-4 px-3 sm:px-4 py-3 sm:py-4">
         {/* Descripción */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2">
+          <label
+            htmlFor={`custom-product-description-${index}`}
+            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2"
+          >
             Descripción <span className="text-red-500">*</span>
           </label>
           <Input
+            id={`custom-product-description-${index}`}
             type="text"
             variant="bordered"
             placeholder="Descripción del producto"
             classNames={{
-              inputWrapper: "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
+              inputWrapper:
+                "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
             }}
             value={currentProduct?.description || ""}
             isRequired
@@ -95,15 +117,20 @@ export function CustomProductForm({
         {/* Precio y Cantidad */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2">
+            <label
+              htmlFor={`custom-product-price-${index}`}
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2"
+            >
               Precio <span className="text-red-500">*</span>
             </label>
             <Input
+              id={`custom-product-price-${index}`}
               type="number"
               variant="bordered"
               placeholder="0.00"
               classNames={{
-                inputWrapper: "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
+                inputWrapper:
+                  "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
               }}
               value={currentProduct?.price?.toString() || "0"}
               isRequired
@@ -114,15 +141,20 @@ export function CustomProductForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2">
+            <label
+              htmlFor={`custom-product-amount-${index}`}
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-2"
+            >
               Cantidad <span className="text-red-500">*</span>
             </label>
             <Input
+              id={`custom-product-amount-${index}`}
               type="number"
               variant="bordered"
               placeholder="0"
               classNames={{
-                inputWrapper: "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
+                inputWrapper:
+                  "bg-white dark:bg-gray-900/50 border-purple-300 dark:border-purple-600 hover:border-purple-400 dark:hover:border-purple-500",
               }}
               value={currentProduct?.amount?.toString() || "0"}
               isRequired

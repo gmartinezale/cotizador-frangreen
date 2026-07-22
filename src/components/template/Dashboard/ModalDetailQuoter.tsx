@@ -12,27 +12,33 @@ function resolveMultiplier(product: Quoter["products"][number]): number {
   if (product.multiplier && product.multiplier > 1) return product.multiplier;
   const doc = product.product;
   if (typeof doc === "object" && doc !== null) {
-    const types = (doc as any).types as Array<{ description: string; multiplier?: number }> | undefined;
-    const matched = types?.find((t) => t.description === product.productType?.description);
-    if (matched?.multiplier && matched.multiplier > 1) return matched.multiplier;
+    const types = (doc as any).types as
+      | Array<{ description: string; multiplier?: number }>
+      | undefined;
+    const matched = types?.find(
+      (t) => t.description === product.productType?.description,
+    );
+    if (matched?.multiplier && matched.multiplier > 1)
+      return matched.multiplier;
   }
   return 1;
 }
 
-export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
-  const getProductName = (product: string | ProductDoc): string => {
-    if (typeof product === "object" && product !== null) {
-      return product.name || "";
-    }
-    return String(product);
-  };
+function getProductName(product: string | ProductDoc): string {
+  return typeof product === "object" && product !== null
+    ? (product.name ?? "")
+    : String(product);
+}
 
+export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <p className="text-gray-500 dark:text-gray-400">Artista</p>
-          <p className="text-gray-900 dark:text-white font-semibold">{quoter.artist}</p>
+          <p className="text-gray-900 dark:text-white font-semibold">
+            {quoter.artist}
+          </p>
         </div>
         <div className="text-right">
           <p className="text-gray-500 dark:text-gray-400">Total</p>
@@ -45,7 +51,9 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
       {/* Productos del Catálogo */}
       {quoter.products && quoter.products.length > 0 && (
         <div className="space-y-4">
-          <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Productos del Catálogo</h4>
+          <h4 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Productos del Catálogo
+          </h4>
           {quoter.products.map((product, index) => (
             <div
               key={index}
@@ -53,14 +61,20 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Producto</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Producto
+                  </p>
                   <p className="text-gray-900 dark:text-white font-semibold">
                     {getProductName(product.product)}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Cantidad</p>
-                  <p className="text-gray-900 dark:text-white font-semibold">{product.amount}</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Cantidad
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {product.amount}
+                  </p>
                   {resolveMultiplier(product) > 1 && (
                     <p className="text-purple-600 dark:text-purple-400 text-xs font-medium">
                       {product.amount * resolveMultiplier(product)} uds.
@@ -71,13 +85,17 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Tipo</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Tipo
+                  </p>
                   <p className="text-gray-900 dark:text-white font-semibold">
                     {product.productType?.description || "-"}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Precio unitario</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Precio unitario
+                  </p>
                   <p className="text-gray-900 dark:text-white font-semibold">
                     {formatCurrency(product.price)}
                   </p>
@@ -87,13 +105,17 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
               {product.productFinish && (
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div>
-                    <p className="text-gray-500 dark:text-gray-400 text-sm">Acabado</p>
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">
+                      Acabado
+                    </p>
                     <p className="text-gray-900 dark:text-white font-semibold">
                       {product.productFinish.description}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-gray-500 dark:text-gray-400 text-sm">Subtotal</p>
+                    <p className="text-gray-500 dark:text-gray-400 text-sm">
+                      Subtotal
+                    </p>
                     <p className="text-gray-900 dark:text-white font-semibold">
                       {formatCurrency(product.price * product.amount)}
                     </p>
@@ -129,7 +151,9 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
       {/* Productos Personalizados */}
       {quoter.customProducts && quoter.customProducts.length > 0 && (
         <div className="space-y-4">
-          <h4 className="text-lg font-semibold text-purple-600 dark:text-purple-400">Productos Personalizados</h4>
+          <h4 className="text-lg font-semibold text-purple-600 dark:text-purple-400">
+            Productos Personalizados
+          </h4>
           {quoter.customProducts.map((product, index) => (
             <div
               key={index}
@@ -137,22 +161,38 @@ export default function ModalDetailQuoter({ quoter }: ModalDetailQuoterProps) {
             >
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Descripción</p>
-                  <p className="text-gray-900 dark:text-white font-semibold">{product.description}</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Descripción
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {product.description}
+                  </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Cantidad</p>
-                  <p className="text-gray-900 dark:text-white font-semibold">{product.amount}</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Cantidad
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {product.amount}
+                  </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Precio unitario</p>
-                  <p className="text-gray-900 dark:text-white font-semibold">{formatCurrency(product.price)}</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Precio unitario
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {formatCurrency(product.price)}
+                  </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-gray-500 dark:text-gray-400 text-sm">Subtotal</p>
-                  <p className="text-gray-900 dark:text-white font-semibold">{formatCurrency(product.price * product.amount)}</p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
+                    Subtotal
+                  </p>
+                  <p className="text-gray-900 dark:text-white font-semibold">
+                    {formatCurrency(product.price * product.amount)}
+                  </p>
                 </div>
               </div>
             </div>

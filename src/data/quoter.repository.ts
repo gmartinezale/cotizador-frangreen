@@ -52,7 +52,10 @@ export class QuoterRepository {
     });
   }
 
-  updateDateLimit(quoterId: string, dateLimit: string): Promise<PatchQuoterResponse> {
+  updateDateLimit(
+    quoterId: string,
+    dateLimit: string,
+  ): Promise<PatchQuoterResponse> {
     return this._service.patch("/admin/quoter/api", {
       action: "UPDATE_DATE_LIMIT",
       quoterId,
@@ -67,7 +70,10 @@ export class QuoterRepository {
     });
   }
 
-  toggleProductFinished(quoterId: string, productIndex: number): Promise<PatchQuoterResponse> {
+  toggleProductFinished(
+    quoterId: string,
+    productIndex: number,
+  ): Promise<PatchQuoterResponse> {
     return this._service.patch("/admin/quoter/api", {
       action: "TOGGLE_PRODUCT",
       quoterId,
@@ -75,7 +81,10 @@ export class QuoterRepository {
     });
   }
 
-  toggleCustomProductFinished(quoterId: string, productIndex: number): Promise<PatchQuoterResponse> {
+  toggleCustomProductFinished(
+    quoterId: string,
+    productIndex: number,
+  ): Promise<PatchQuoterResponse> {
     return this._service.patch("/admin/quoter/api", {
       action: "TOGGLE_CUSTOM_PRODUCT",
       quoterId,
@@ -83,7 +92,10 @@ export class QuoterRepository {
     });
   }
 
-  setInvoiceNumber(quoterId: string, invoiceNumber: string): Promise<PatchQuoterResponse> {
+  setInvoiceNumber(
+    quoterId: string,
+    invoiceNumber: string,
+  ): Promise<PatchQuoterResponse> {
     return this._service.patch("/admin/quoter/api", {
       action: "SET_INVOICE",
       quoterId,
@@ -91,7 +103,17 @@ export class QuoterRepository {
     });
   }
 
-  updateShipping(quoterId: string, shippingCost: number, shippingType?: string | null): Promise<PatchQuoterResponse & { shippingCost?: number; shippingType?: string | null; totalAmount?: number }> {
+  updateShipping(
+    quoterId: string,
+    shippingCost: number,
+    shippingType?: string | null,
+  ): Promise<
+    PatchQuoterResponse & {
+      shippingCost?: number;
+      shippingType?: string | null;
+      totalAmount?: number;
+    }
+  > {
     return this._service.patch("/admin/quoter/api", {
       action: "UPDATE_SHIPPING",
       quoterId,
@@ -100,14 +122,17 @@ export class QuoterRepository {
     });
   }
 
-  editQuoter(quoterId: string, body: {
-    products: any[];
-    customProducts: any[];
-    discount: number;
-    shippingCost: number;
-    shippingType: string | null;
-    totalAmount: number;
-  }): Promise<PatchQuoterResponse> {
+  editQuoter(
+    quoterId: string,
+    body: {
+      products: any[];
+      customProducts: any[];
+      discount: number;
+      shippingCost: number;
+      shippingType: string | null;
+      totalAmount: number;
+    },
+  ): Promise<PatchQuoterResponse> {
     return this._service.patch("/admin/quoter/api", {
       action: "EDIT_QUOTER",
       quoterId,

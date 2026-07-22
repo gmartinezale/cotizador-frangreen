@@ -109,7 +109,6 @@ export default function QuoterDashboard({
 }: IQuoterDashboardProps) {
   return (
     <div className="mx-auto max-w-7xl px-2 py-6 sm:px-4 lg:px-6 space-y-4">
-
       {/* PENDIENTES */}
       <StageSection
         icon={<ClockIcon className="w-4.5 h-4.5" />}
@@ -177,7 +176,6 @@ export default function QuoterDashboard({
           quotersCompleted.map((q) => <CompletedCard key={q._id} quoter={q} />)
         )}
       </StageSection>
-
     </div>
   );
 }

@@ -25,11 +25,11 @@ async function QuoterDashboardWrapper() {
       quotersProcess: Quoter[];
       quotersCompleted: Quoter[];
     } = await repository.getQuoters();
-  
+
     if (!success) {
       throw new Error("Error getting quoters");
     }
-  
+
     return (
       <QuoterDashboard
         quotersPending={quotersPending}
@@ -38,8 +38,7 @@ async function QuoterDashboardWrapper() {
         quotersCompleted={quotersCompleted}
       />
     );
-  }
-  catch (error) {
+  } catch (error) {
     console.error("Error in QuoterDashboardWrapper:", error);
     return <div className="text-red-500">Failed to load dashboard data.</div>;
   }

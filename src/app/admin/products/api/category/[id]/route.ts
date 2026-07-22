@@ -1,11 +1,11 @@
 import { connectDB } from "@/lib/mongo";
 import Product from "@/models/product";
 import { getSession } from "@/lib/dal";
-import { 
-  isValidObjectId, 
-  invalidIdResponse, 
+import {
+  isValidObjectId,
+  invalidIdResponse,
   unauthorizedResponse,
-  safeErrorLog 
+  safeErrorLog,
 } from "@/lib/security";
 
 export async function GET(
@@ -18,7 +18,7 @@ export async function GET(
     if (!session) return unauthorizedResponse();
 
     const { id: CategoryId } = await params;
-    
+
     // Validar ObjectId
     if (!isValidObjectId(CategoryId)) return invalidIdResponse();
 

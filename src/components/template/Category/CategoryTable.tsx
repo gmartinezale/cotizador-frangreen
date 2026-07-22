@@ -1,7 +1,15 @@
 "use client";
 import { Category } from "@/entities/Category";
 import { useContext, useEffect, useState } from "react";
-import { Button, Modal, ModalContent, ModalHeader, ModalBody, Spinner, Tooltip } from "@heroui/react";
+import {
+  Button,
+  Modal,
+  ModalContent,
+  ModalHeader,
+  ModalBody,
+  Spinner,
+  Tooltip,
+} from "@heroui/react";
 import Table from "@/components/elements/Table/Table";
 import { MRT_ColumnDef } from "material-react-table";
 import {
@@ -223,9 +231,7 @@ const CategoryTable = ({ initialCategories }: ICategoryTableProps) => {
               </Link>
             )}
           </ModalHeader>
-          <ModalBody>
-            {modalData.content ?? ""}
-          </ModalBody>
+          <ModalBody>{modalData.content ?? ""}</ModalBody>
         </ModalContent>
       </Modal>
     </div>

@@ -4,7 +4,7 @@ interface ISequence extends Document {
   sequence: {
     quoter: number;
     order: number;
-  }
+  };
 }
 
 const SequenceSchema = new Schema<ISequence>(

@@ -75,7 +75,7 @@ export default class FetchService {
 
   async get(path: string, options?: any): Promise<any> {
     const { url, newOptions } = this.applyOptions(path, options);
-    console.log('Fetching URL:', url.toString());
+    console.log("Fetching URL:", url.toString());
     const res = await fetch(url, {
       ...newOptions,
       method: "GET",

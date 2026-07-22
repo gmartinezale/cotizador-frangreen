@@ -7,7 +7,7 @@ const publicRoutes = ["/login", "/"];
 
 async function verifySession(cookie: string | undefined) {
   if (!cookie) return null;
-  
+
   try {
     const secret = new TextEncoder().encode(process.env.AUTH_SECRET);
     const { payload } = await jwtVerify(cookie, secret, {
@@ -23,7 +23,7 @@ export default async function proxy(req: NextRequest) {
   // 2. Check if the current route is protected or public
   const path = req.nextUrl.pathname;
   const isProtectedRoute = protectedRoutes.some((route) =>
-    path.startsWith(route)
+    path.startsWith(route),
   );
   const isPublicRoute = publicRoutes.includes(path);
 

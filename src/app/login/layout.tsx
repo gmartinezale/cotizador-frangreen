@@ -7,7 +7,7 @@ interface Props {
 
 export default function AuthLayout({ children }: Props) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-gray-900 dark:via-[#1a1a1a] dark:to-[#232323] transition-colors duration-300">
+    <div className="min-h-dvh flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-linear-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-gray-900 dark:via-[#1a1a1a] dark:to-[#232323] transition-colors duration-300">
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-500/10 dark:bg-blue-500/5 rounded-full blur-3xl" />
@@ -35,9 +35,7 @@ export default function AuthLayout({ children }: Props) {
       </a>
 
       {/* Main content */}
-      <div className="relative w-full max-w-md">
-        {children}
-      </div>
+      <div className="relative w-full max-w-md">{children}</div>
 
       {/* Footer */}
       <p className="relative mt-8 text-sm text-gray-500 dark:text-gray-400">

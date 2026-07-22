@@ -18,8 +18,7 @@ export interface IProductType {
 const ProductPriceSchema = new Schema<IProductPrice>(
   {
     description: { type: String, required: true },
-    price: { type: Number},
-    
+    price: { type: Number },
   },
   { _id: false },
 );

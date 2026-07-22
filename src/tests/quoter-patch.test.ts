@@ -32,7 +32,9 @@ vi.mock("@/models/rateLimit", () => ({
 // Sequence model
 vi.mock("@/models/sequence", () => ({
   default: {
-    findOneAndUpdate: vi.fn().mockResolvedValue({ sequence: { order: 42, quoter: 1 } }),
+    findOneAndUpdate: vi
+      .fn()
+      .mockResolvedValue({ sequence: { order: 42, quoter: 1 } }),
   },
 }));
 
@@ -89,17 +91,14 @@ function mockQuoter(overrides: object = {}) {
 describe("PATCH /admin/quoter/api", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Re-apply validateOrigin default after clearAllMocks clears call history
-    const { validateOrigin } = vi.mocked(
-      {} as typeof import("@/lib/security"),
-    );
-    void validateOrigin; // accessed via the module mock, no reset needed
   });
 
   // ── Action enum validation ─────────────────────────────────────────────────
   describe("action enum validation", () => {
     it("returns 400 for an unknown action", async () => {
-      const res = await PATCH(patchReq({ action: "DROP_TABLE", quoterId: VALID_ID }));
+      const res = await PATCH(
+        patchReq({ action: "DROP_TABLE", quoterId: VALID_ID }),
+      );
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.success).toBe(false);
@@ -121,7 +120,9 @@ describe("PATCH /admin/quoter/api", () => {
         active: false,
         status: "ANULADO",
       } as never);
-      const res = await PATCH(patchReq({ action: "DELETE", quoterId: VALID_ID }));
+      const res = await PATCH(
+        patchReq({ action: "DELETE", quoterId: VALID_ID }),
+      );
       // Should reach DB layer and return 200, not fail at enum check
       expect(res.status).toBe(200);
     });
@@ -130,19 +131,25 @@ describe("PATCH /admin/quoter/api", () => {
   // ── quoterId ObjectId validation ───────────────────────────────────────────
   describe("quoterId ObjectId validation", () => {
     it("returns 400 for a plain string quoterId", async () => {
-      const res = await PATCH(patchReq({ action: "DELETE", quoterId: "not-an-id" }));
+      const res = await PATCH(
+        patchReq({ action: "DELETE", quoterId: "not-an-id" }),
+      );
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.success).toBe(false);
     });
 
     it("returns 400 for a SQL injection string as quoterId", async () => {
-      const res = await PATCH(patchReq({ action: "DELETE", quoterId: "' OR 1=1--" }));
+      const res = await PATCH(
+        patchReq({ action: "DELETE", quoterId: "' OR 1=1--" }),
+      );
       expect(res.status).toBe(400);
     });
 
     it("returns 400 for a NoSQL operator as quoterId", async () => {
-      const res = await PATCH(patchReq({ action: "DELETE", quoterId: '{"$gt":""}' }));
+      const res = await PATCH(
+        patchReq({ action: "DELETE", quoterId: '{"$gt":""}' }),
+      );
       expect(res.status).toBe(400);
     });
 
@@ -156,7 +163,9 @@ describe("PATCH /admin/quoter/api", () => {
         active: false,
         status: "ANULADO",
       } as never);
-      const res = await PATCH(patchReq({ action: "DELETE", quoterId: VALID_ID }));
+      const res = await PATCH(
+        patchReq({ action: "DELETE", quoterId: VALID_ID }),
+      );
       expect(res.status).toBe(200);
     });
   });
@@ -165,22 +174,36 @@ describe("PATCH /admin/quoter/api", () => {
   describe("TOGGLE_PRODUCT — productIndex validation", () => {
     it("returns 400 when productIndex is a string instead of a number", async () => {
       const res = await PATCH(
-        patchReq({ action: "TOGGLE_PRODUCT", quoterId: VALID_ID, productIndex: "0" }),
+        patchReq({
+          action: "TOGGLE_PRODUCT",
+          quoterId: VALID_ID,
+          productIndex: "0",
+        }),
       );
       expect(res.status).toBe(400);
     });
 
     it("returns 400 when productIndex is negative", async () => {
       const res = await PATCH(
-        patchReq({ action: "TOGGLE_PRODUCT", quoterId: VALID_ID, productIndex: -1 }),
+        patchReq({
+          action: "TOGGLE_PRODUCT",
+          quoterId: VALID_ID,
+          productIndex: -1,
+        }),
       );
       expect(res.status).toBe(400);
     });
 
     it("returns 400 when productIndex is beyond the products array length", async () => {
-      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(mockQuoter() as never);
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter() as never,
+      );
       const res = await PATCH(
-        patchReq({ action: "TOGGLE_PRODUCT", quoterId: VALID_ID, productIndex: 99 }),
+        patchReq({
+          action: "TOGGLE_PRODUCT",
+          quoterId: VALID_ID,
+          productIndex: 99,
+        }),
       );
       expect(res.status).toBe(400);
       const body = await res.json();
@@ -188,9 +211,15 @@ describe("PATCH /admin/quoter/api", () => {
     });
 
     it("succeeds for a productIndex within bounds", async () => {
-      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(mockQuoter() as never);
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter() as never,
+      );
       const res = await PATCH(
-        patchReq({ action: "TOGGLE_PRODUCT", quoterId: VALID_ID, productIndex: 0 }),
+        patchReq({
+          action: "TOGGLE_PRODUCT",
+          quoterId: VALID_ID,
+          productIndex: 0,
+        }),
       );
       expect(res.status).toBe(200);
     });
@@ -206,7 +235,9 @@ describe("PATCH /admin/quoter/api", () => {
     });
 
     it("returns 400 when productIndex is out of customProducts bounds", async () => {
-      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(mockQuoter() as never);
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter() as never,
+      );
       const res = await PATCH(
         patchReq({
           action: "TOGGLE_CUSTOM_PRODUCT",
@@ -218,9 +249,15 @@ describe("PATCH /admin/quoter/api", () => {
     });
 
     it("succeeds for a valid customProduct index", async () => {
-      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(mockQuoter() as never);
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter() as never,
+      );
       const res = await PATCH(
-        patchReq({ action: "TOGGLE_CUSTOM_PRODUCT", quoterId: VALID_ID, productIndex: 0 }),
+        patchReq({
+          action: "TOGGLE_CUSTOM_PRODUCT",
+          quoterId: VALID_ID,
+          productIndex: 0,
+        }),
       );
       expect(res.status).toBe(200);
     });
@@ -241,7 +278,11 @@ describe("PATCH /admin/quoter/api", () => {
 
     it("returns 400 for an empty invoiceNumber", async () => {
       const res = await PATCH(
-        patchReq({ action: "SET_INVOICE", quoterId: VALID_ID, invoiceNumber: "" }),
+        patchReq({
+          action: "SET_INVOICE",
+          quoterId: VALID_ID,
+          invoiceNumber: "",
+        }),
       );
       expect(res.status).toBe(400);
     });
@@ -259,7 +300,11 @@ describe("PATCH /admin/quoter/api", () => {
 
     it("returns 400 for an invoiceNumber with spaces", async () => {
       const res = await PATCH(
-        patchReq({ action: "SET_INVOICE", quoterId: VALID_ID, invoiceNumber: "INV 001" }),
+        patchReq({
+          action: "SET_INVOICE",
+          quoterId: VALID_ID,
+          invoiceNumber: "INV 001",
+        }),
       );
       expect(res.status).toBe(400);
     });
@@ -283,7 +328,11 @@ describe("PATCH /admin/quoter/api", () => {
         invoiceNumber: "REC001",
       } as never);
       await PATCH(
-        patchReq({ action: "SET_INVOICE", quoterId: VALID_ID, invoiceNumber: "REC001" }),
+        patchReq({
+          action: "SET_INVOICE",
+          quoterId: VALID_ID,
+          invoiceNumber: "REC001",
+        }),
       );
       expect(QuoterModel.findByIdAndUpdate).toHaveBeenCalledWith(
         VALID_ID,
@@ -297,7 +346,11 @@ describe("PATCH /admin/quoter/api", () => {
   describe("UPDATE_DATE_LIMIT — dateLimit validation", () => {
     it("returns 400 for a natural language date string", async () => {
       const res = await PATCH(
-        patchReq({ action: "UPDATE_DATE_LIMIT", quoterId: VALID_ID, dateLimit: "next monday" }),
+        patchReq({
+          action: "UPDATE_DATE_LIMIT",
+          quoterId: VALID_ID,
+          dateLimit: "next monday",
+        }),
       );
       expect(res.status).toBe(400);
     });
@@ -315,7 +368,11 @@ describe("PATCH /admin/quoter/api", () => {
 
     it("returns 400 for a DD/MM/YYYY formatted date (not ISO 8601)", async () => {
       const res = await PATCH(
-        patchReq({ action: "UPDATE_DATE_LIMIT", quoterId: VALID_ID, dateLimit: "31/12/2025" }),
+        patchReq({
+          action: "UPDATE_DATE_LIMIT",
+          quoterId: VALID_ID,
+          dateLimit: "31/12/2025",
+        }),
       );
       expect(res.status).toBe(400);
     });
@@ -334,10 +391,48 @@ describe("PATCH /admin/quoter/api", () => {
       expect(res.status).toBe(200);
     });
 
-    it("accepts null to clear the date limit", async () => {
-      vi.mocked(QuoterModel.findByIdAndUpdate).mockResolvedValueOnce({ dateLimit: null } as never);
+    it("accepts the YYYY-MM-DD value emitted by date inputs", async () => {
+      vi.mocked(QuoterModel.findByIdAndUpdate).mockResolvedValueOnce({
+        dateLimit: new Date("2025-12-31"),
+      } as never);
       const res = await PATCH(
-        patchReq({ action: "UPDATE_DATE_LIMIT", quoterId: VALID_ID, dateLimit: null }),
+        patchReq({
+          action: "UPDATE_DATE_LIMIT",
+          quoterId: VALID_ID,
+          dateLimit: "2025-12-31",
+        }),
+      );
+
+      expect(res.status).toBe(200);
+      expect(QuoterModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        VALID_ID,
+        { dateLimit: new Date("2025-12-31") },
+        { new: true },
+      );
+    });
+
+    it("rejects an invalid calendar date", async () => {
+      const res = await PATCH(
+        patchReq({
+          action: "UPDATE_DATE_LIMIT",
+          quoterId: VALID_ID,
+          dateLimit: "2025-02-30",
+        }),
+      );
+
+      expect(res.status).toBe(400);
+    });
+
+    it("accepts null to clear the date limit", async () => {
+      vi.mocked(QuoterModel.findByIdAndUpdate).mockResolvedValueOnce({
+        dateLimit: null,
+      } as never);
+      const res = await PATCH(
+        patchReq({
+          action: "UPDATE_DATE_LIMIT",
+          quoterId: VALID_ID,
+          dateLimit: null,
+        }),
       );
       expect(res.status).toBe(200);
     });

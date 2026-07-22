@@ -6,7 +6,7 @@ import { generateQuoterPdf } from "@/lib/generateQuoterPdf";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ quoterNumber: string }> }
+  { params }: { params: Promise<{ quoterNumber: string }> },
 ) {
   const session = await getSession();
   if (!session) {
