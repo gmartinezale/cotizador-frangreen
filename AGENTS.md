@@ -27,7 +27,7 @@ Required configuration is `MONGO_DB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_BASE_URL`,
 
 Known verification baseline (checked 2026-11-26):
 
-- `pnpm test`: 4 files, 58 tests pass.
+- `pnpm test`: 6 files, 78 tests pass.
 - `pnpm lint`: 0 errors, 17 warnings (unused imports and unused `catch` bindings). Do not report pre-existing warnings as regressions.
 - `pnpm build`: passes.
 - `pnpm exec tsc --noEmit`: fails with TS2532 at `src/tests/security.test.ts:238`; do not attribute that failure to an unrelated change.
@@ -56,12 +56,11 @@ The normal data path is: page or client component -> repository in `src/data` ->
 
 ## Known open issues
 
-These were found during review and are not fixed. Do not build on the faulty behavior; fix one only when asked, with a test.
+The issues found in the 2026-11-26 review are fixed, each with a test. What remains from them:
 
-1. **Stored `multiplier` is dropped on edit.** `basePopulateQuoter()` in `src/app/admin/quoter/api/route.ts` does not project `products.multiplier`, so dashboard data lacks it. `EditQuoterModal` sends those products back through `EDIT_QUOTER`, whose Zod schema defaults `multiplier` to 1 and persists it. Displays then fall back to the current catalogue type.
-2. **Server-side repositories keep the first session token.** Repository `instance(token)` and `FetchService._get(token)` are process-wide singletons, so the token passed on later server renders is ignored once an instance exists. Server preloads can run with an older (possibly expired) `session` cookie. See `src/AGENTS.md`.
-3. **`MARK_PAID` has no status guard.** It increments the order `Sequence` and sets `PAGADO` from any status, so a repeated request burns an order number and overwrites `orderNumber`.
-4. **`GET /api/quoter/[quoterNumber]` is unauthenticated** and returns the full quotation by sequential number. No code in the repository calls it. Do not add consumers; adding auth or removing it needs the user's decision.
+- **Data edited before the multiplier fix.** Quotations saved through `EDIT_QUOTER` before `basePopulateQuoter()` projected `products.multiplier` were stored with `multiplier: 1`. Displays fall back to the catalogue type for those lines. No data migration was run; do not run one without the user's decision.
+- **`MARK_PAID` under concurrency.** It checks `PENDIENTE` before incrementing `Sequence` and updates conditionally on `{ _id, status: "PENDIENTE" }`, so a repeated request cannot overwrite `orderNumber`. Two requests that pass the status check at the same moment still consume two `Sequence` values; only the first sets `orderNumber`.
+- **`GET /api/quoter/[quoterNumber]`** now requires a session, but nothing in the repository calls it. Do not add consumers; removing it needs the user's decision.
 
 ## Caution: unconfirmed / legacy code
 

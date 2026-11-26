@@ -13,10 +13,10 @@ This file applies to `src/app/`. Read the root and `src/AGENTS.md` first.
 | `/admin/quoter`                  | New quotation form (server preload of products)                                            |
 | `/admin/settings`                | Client page; edits the PAKET shipping cost                                                 |
 | `/view/[slug]`                   | Protected quotation view; accepts `cotizacion-<number>`; queries Mongoose directly         |
-| `/api/quoter/[quoterNumber]`     | Unauthenticated lookup with no in-repo consumer (root "Known open issues" #4)              |
+| `/api/quoter/[quoterNumber]`     | Authenticated JSON lookup with no in-repo consumer; do not add consumers                   |
 | `/api/quoter/[quoterNumber]/pdf` | Authenticated PDF download endpoint                                                        |
 
-`src/app/admin/layout.tsx` is a client component (header/sidebar state), so admin metadata cannot be exported from it.
+`src/app/admin/layout.tsx` is a client component (header/sidebar state), so admin metadata cannot be exported from it. It owns `mobileOpen` and closes the mobile drawer when the pathname changes by adjusting state during render; drawer links also close it on tap. Do not close the drawer from an effect that depends on `mobileOpen`: that closed it the moment it opened.
 
 ### API handlers
 
@@ -32,7 +32,7 @@ This file applies to `src/app/`. Read the root and `src/AGENTS.md` first.
 
 | Action                  | Effect                                                     | Guard / validation                                   |
 | ----------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
-| `MARK_PAID`             | `PAGADO`, allocates `orderNumber`                          | None on status (root "Known open issues" #3)         |
+| `MARK_PAID`             | `PAGADO`, allocates `orderNumber`                          | Requires `PENDIENTE` before `Sequence`; conditional  |
 | `START_ORDER`           | `EN PROCESO`                                               | Requires `PAGADO`                                    |
 | `UPDATE_DATE_LIMIT`     | Sets or clears `dateLimit`                                 | `YYYY-MM-DD`, ISO datetime with offset, or `null`    |
 | `DELETE`                | Soft delete: `active: false`, `ANULADO`                    | None on status                                       |
