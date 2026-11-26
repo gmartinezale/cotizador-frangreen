@@ -12,7 +12,7 @@ This file applies to `src/app/`. Read the root and `src/AGENTS.md` first.
 | `/admin/products`                | Catalogue table (server preload through `ProductRepository`)                               |
 | `/admin/quoter`                  | New quotation form (server preload of products)                                            |
 | `/admin/settings`                | Client page; edits the PAKET shipping cost                                                 |
-| `/view/[slug]`                   | Protected quotation view; accepts `cotizacion-<number>`; queries Mongoose directly         |
+| `/view/[slug]`                   | Quotation view; calls `verifySession()` itself; accepts `cotizacion-<number>`; queries Mongoose directly |
 | `/api/quoter/[quoterNumber]`     | Authenticated JSON lookup with no in-repo consumer; do not add consumers                   |
 | `/api/quoter/[quoterNumber]/pdf` | Authenticated PDF download endpoint                                                        |
 
@@ -57,7 +57,7 @@ This file applies to `src/app/`. Read the root and `src/AGENTS.md` first.
 
 - Start protected handlers with `getSession()` and return `unauthorizedResponse()` when absent.
 - For every state-changing request, call `validateOrigin(request)` before persistence. Validate IDs with `isValidObjectId()` before querying Mongoose.
-- Parse and validate JSON payloads with Zod at the boundary. Return the existing JSON style (`success: boolean`, optional `message` / data) and appropriate 4xx/5xx statuses. Some older handlers use `msg` instead of `message` for validation errors; do not change an existing key without checking its consumers.
+- Parse and validate JSON payloads with Zod 4 at the boundary. Validation errors go out under the existing `errors` key as `error.issues` (`ZodError.errors` no longer exists). Zod 4 applies `.default()` even inside `.optional()`, so a field that must stay `undefined` when omitted (product `extras`/`finishes`, which `PUT` must not wipe) uses `.optional()` alone; `src/tests/products-route.test.ts` covers it. Transforms such as `.trim()` run in declaration order, so put them before format checks like `.email()`. Return the existing JSON style (`success: boolean`, optional `message` / data) and appropriate 4xx/5xx statuses. Some older handlers use `msg` instead of `message` for validation errors; do not change an existing key without checking its consumers.
 - Do not rename or remove fields in existing request or response payloads; add optional fields instead. Their consumers are the repositories in `src/data`, the dashboard cards, `/view/[slug]`, and both PDF renderers.
 - Call `connectDB()` only after auth/origin checks. Use `safeErrorLog` rather than exposing server error details.
 - Preserve action validation and status guards in `admin/quoter/api`. To extend quotation mutations, add the action to `VALID_ACTIONS` and a repository method in `src/data/quoter.repository.ts`.

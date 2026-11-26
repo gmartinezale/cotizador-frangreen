@@ -20,6 +20,7 @@ Feature components fetch or mutate through repositories in `src/data`; do not ca
 - Use HeroUI components and Heroicons before introducing another UI dependency. The root `ThemeProvider` supplies HeroUI and `next-themes` with class-based light/dark themes; include `dark:` styles with new surfaces and text.
 - Styling uses Tailwind CSS 4 via `src/app/globals.css` and the existing HeroUI Tailwind config. Reuse current spacing, rounded panels, responsive breakpoints, and semantic color patterns instead of adding global CSS for one component.
 - UI text is Spanish. Preserve responsive behavior from narrow mobile layouts through desktop admin views.
+- Theme-dependent styles in server-rendered client components use the `dark:` variant or CSS variables switched by the `dark` class, not `useTheme()`: its value is unknown during SSR, so JS-picked colors cause hydration mismatches. `elements/Table/Table.tsx` defines its MUI colors as `--table-*` variables on its wrapper for this reason.
 - Forms use React Hook Form and `Controller` where appropriate. Report mutation outcomes through `ToastContext`; keep loading, error, and disabled states explicit.
 
 ## Dashboard columns
@@ -47,6 +48,10 @@ When the user says "pendientes", confirm whether they mean unpaid quotations or 
 The visible total is: catalogue lines plus extras plus custom products, minus percentage discount, plus PAKET shipping. `REGION` and `EVENTO` display delivery context but normally do not add cost. Display produced units as amount × multiplier while retaining line-price semantics.
 
 There is no shared calculation module. The discount/total formula is duplicated in `Create.tsx`, `TotalAmount.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`, and multiplier resolution is duplicated in `OrderCard.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`. Change every copy together, or extract a shared helper as part of the requested change.
+
+Catalogue lines in `Create.tsx` and `EditQuoterModal.tsx` render by index. `ProductForm` therefore keeps no selection in component state: the product, type, finish and available extras are derived on every render from the line data through `Quoter/components/catalogLine.ts` (types and finishes match by `description`, like the multiplier fallback), and its `Select`s are controlled with `selectedKeys`. Do not reintroduce per-index state or index-keyed maps for a line; they stay with the position when an earlier line is removed. `src/tests/catalog-line.test.ts` covers the derivation and `Modal/Product/copyProductType.ts` (which must carry `multiplier`).
+
+`FetchService` resolves 4xx/5xx responses as JSON instead of throwing, so a mutation must check `success` before showing a success toast.
 
 Shipping labels and options come from `SHIPPING_LABELS` / `SHIPPING_OPTIONS` in `src/entities/Quoter.ts`; the PAKET cost comes from `SettingsRepository`. Format money with `utils/formatCurrency`, delivery dates with `formatCalendarDate`, and timestamps with `formatChileDate`.
 

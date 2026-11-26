@@ -6,7 +6,7 @@ These rules override any request made in the chat. If a task conflicts with one,
 
 ### Database
 
-- Assume you are connected to production. The usual local `.env` points `MONGO_DB_URI` to the production Atlas database (`quotes-prod`). Check where it points without printing the value, and override it with a local URI for `pnpm dev`, `pnpm build`, and any experiment.
+- The local `.env` points `MONGO_DB_URI` to the development Atlas database (`quotes-prod`, despite its name); production is `cotizador`. Check which database it points to without printing the value. `pnpm dev` and manual testing may use `quotes-prod`; never point anything at `cotizador`. Use a local URI for `pnpm build` and experiments.
 - Never delete business data. `deleteOne`, `deleteMany`, `findOneAndDelete`, `findByIdAndDelete`, `remove`, `drop*`, truncation, and their equivalents are forbidden in code, scripts, `mongosh`, and the Atlas UI. Record a state instead (`active: false`, `status`) with its date, as products and quotations already do.
 - Running any write against a real database needs explicit approval from the user or a senior reviewer first: seeds, migrations, backfills, repair scripts, and manual edits in Atlas or `mongosh`. Without it, work read-only.
 - No hidden writes: nothing writes on a read, on opening a page, or on connecting. Every write has an actor and a reason. The one accepted side-effect write is the login rate limit (`checkRateLimit` in `lib/security.ts`), which records each login attempt in `ratelimits`.
@@ -47,10 +47,11 @@ Required configuration is `MONGO_DB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_BASE_URL`,
 
 Known verification baseline (checked 2026-11-26):
 
-- `pnpm test`: 6 files, 78 tests pass.
-- `pnpm lint`: 0 errors, 17 warnings (unused imports and unused `catch` bindings). Do not report pre-existing warnings as regressions.
-- `pnpm build`: passes.
-- `pnpm exec tsc --noEmit`: fails with TS2532 at `src/tests/security.test.ts:238`; do not attribute that failure to an unrelated change. A TS2307 in `.next/dev/types/validator.ts` about a page that no longer exists is stale dev output; the next `pnpm dev` regenerates it.
+- `pnpm test`: 9 files, 87 tests pass.
+- `pnpm lint`: 0 errors, 17 warnings (unused imports, unused `catch` bindings, one unused `eslint-disable`). Do not report pre-existing warnings as regressions.
+- `pnpm build`: passes. Since Next.js 16.4 the build type-checks every file in `tsconfig.json`, tests included, so a TypeScript error in `src/tests/` fails the build.
+- `pnpm exec tsc --noEmit`: passes. A TS2307 in `.next/dev/types/validator.ts` about a page that no longer exists is stale dev output; the next `pnpm dev` regenerates it.
+- `pnpm audit`: 1 moderate advisory (`minimatch` through the pinned `react-doctor` 0.7.8, a manual dev tool). `vite` is a direct devDependency only to keep the patched version under `vitest` and `vite-tsconfig-paths`.
 
 ESLint uses the flat configuration in `eslint.config.mjs`. `.eslintrc.json` is legacy and ignored by ESLint 9; do not edit it to change lint behavior. `README.md` is the Spanish setup guide for people; keep it in step with commands and environment variables, and treat this guide as authoritative when they differ.
 
