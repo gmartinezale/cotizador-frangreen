@@ -43,6 +43,7 @@ vi.mock("@/models/quoter", () => ({
   default: {
     findById: vi.fn(),
     findByIdAndUpdate: vi.fn(),
+    findOneAndUpdate: vi.fn(),
     aggregate: vi.fn().mockResolvedValue([]),
     create: vi.fn(),
   },
@@ -59,8 +60,9 @@ vi.mock("@/lib/security", async (importOriginal) => {
 });
 
 // ── Imports after mocks ─────────────────────────────────────────────────────
-import { PATCH } from "@/app/admin/quoter/api/route";
+import { GET, PATCH } from "@/app/admin/quoter/api/route";
 import QuoterModel from "@/models/quoter";
+import SequenceModel from "@/models/sequence";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 const VALID_ID = "507f1f77bcf86cd799439011";
@@ -91,6 +93,11 @@ function mockQuoter(overrides: object = {}) {
 describe("PATCH /admin/quoter/api", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks keeps queued mockResolvedValueOnce values; reset the
+    // per-test Quoter mocks so an unconsumed value cannot leak into later tests.
+    vi.mocked(QuoterModel.findById).mockReset();
+    vi.mocked(QuoterModel.findByIdAndUpdate).mockReset();
+    vi.mocked(QuoterModel.findOneAndUpdate).mockReset();
   });
 
   // ── Action enum validation ─────────────────────────────────────────────────
@@ -436,5 +443,171 @@ describe("PATCH /admin/quoter/api", () => {
       );
       expect(res.status).toBe(200);
     });
+  });
+
+  // ── MARK_PAID status guard ─────────────────────────────────────────────────
+  describe("MARK_PAID — status guard", () => {
+    it("marks a PENDIENTE quotation as paid with a conditional update", async () => {
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter({ status: "PENDIENTE" }) as never,
+      );
+      vi.mocked(QuoterModel.findOneAndUpdate).mockResolvedValueOnce({
+        status: "PAGADO",
+        orderNumber: 42,
+      } as never);
+
+      const res = await PATCH(
+        patchReq({ action: "MARK_PAID", quoterId: VALID_ID }),
+      );
+
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({
+        success: true,
+        orderNumber: 42,
+      });
+      expect(SequenceModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+      expect(QuoterModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: VALID_ID, status: "PENDIENTE" },
+        expect.objectContaining({ status: "PAGADO", orderNumber: 42 }),
+        { new: true },
+      );
+      expect(QuoterModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it.each(["PAGADO", "EN PROCESO", "COMPLETA", "ANULADO"])(
+      "returns 400 from %s without allocating an order number",
+      async (status) => {
+        vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+          mockQuoter({ status }) as never,
+        );
+
+        const res = await PATCH(
+          patchReq({ action: "MARK_PAID", quoterId: VALID_ID }),
+        );
+
+        expect(res.status).toBe(400);
+        const body = await res.json();
+        expect(body.success).toBe(false);
+        expect(body.message).toBe(
+          "La cotización debe estar en estado PENDIENTE",
+        );
+        expect(SequenceModel.findOneAndUpdate).not.toHaveBeenCalled();
+        expect(QuoterModel.findOneAndUpdate).not.toHaveBeenCalled();
+        expect(QuoterModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      },
+    );
+
+    it("returns 404 without allocating an order number when the quotation does not exist", async () => {
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(null as never);
+
+      const res = await PATCH(
+        patchReq({ action: "MARK_PAID", quoterId: VALID_ID }),
+      );
+
+      expect(res.status).toBe(404);
+      expect(SequenceModel.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it("returns 400 and keeps the stored orderNumber when a concurrent request already paid it", async () => {
+      // Both double-click requests read PENDIENTE, but the second conditional
+      // update matches nothing because the first one already set PAGADO.
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(
+        mockQuoter({ status: "PENDIENTE" }) as never,
+      );
+      vi.mocked(QuoterModel.findOneAndUpdate).mockResolvedValueOnce(
+        null as never,
+      );
+
+      const res = await PATCH(
+        patchReq({ action: "MARK_PAID", quoterId: VALID_ID }),
+      );
+
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.message).toBe("La cotización debe estar en estado PENDIENTE");
+      expect(QuoterModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: VALID_ID, status: "PENDIENTE" },
+        expect.anything(),
+        { new: true },
+      );
+      expect(QuoterModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── EDIT_QUOTER multiplier persistence ─────────────────────────────────────
+  describe("EDIT_QUOTER — multiplier", () => {
+    function editBody(products: object[]) {
+      return {
+        action: "EDIT_QUOTER",
+        quoterId: VALID_ID,
+        totalAmount: 10000,
+        discount: 0,
+        shippingCost: 0,
+        shippingType: null,
+        customProducts: [],
+        products,
+      };
+    }
+
+    const lineProduct = {
+      product: VALID_ID,
+      productType: { description: "A5", price: 1000 },
+      amount: 10,
+      price: 1000,
+      isFinished: false,
+      extras: [],
+    };
+
+    it("persists the multiplier sent by the client", async () => {
+      const quoter = mockQuoter({
+        status: "PENDIENTE",
+        products: [],
+        customProducts: [],
+      });
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(quoter as never);
+
+      const res = await PATCH(
+        patchReq(editBody([{ ...lineProduct, multiplier: 4 }])),
+      );
+
+      expect(res.status).toBe(200);
+      expect(quoter.save).toHaveBeenCalledTimes(1);
+      expect(quoter.products).toHaveLength(1);
+      expect(quoter.products[0]).toMatchObject({ multiplier: 4, amount: 10 });
+    });
+
+    it("still defaults a missing multiplier to 1", async () => {
+      const quoter = mockQuoter({
+        status: "PENDIENTE",
+        products: [],
+        customProducts: [],
+      });
+      vi.mocked(QuoterModel.findById).mockResolvedValueOnce(quoter as never);
+
+      const res = await PATCH(patchReq(editBody([lineProduct])));
+
+      expect(res.status).toBe(200);
+      expect(quoter.products[0]).toMatchObject({ multiplier: 1 });
+    });
+  });
+});
+
+// ── GET projection used by the dashboard and EditQuoterModal ─────────────────
+describe("GET /admin/quoter/api", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("projects the stored line multiplier so editors can send it back", async () => {
+    vi.mocked(QuoterModel.aggregate).mockResolvedValueOnce([] as never);
+
+    const res = await GET();
+
+    expect(res.status).toBe(200);
+    const pipeline = vi.mocked(QuoterModel.aggregate).mock.calls[0][0] as any[];
+    const project = pipeline.find((stage) => stage.$project?.products);
+    expect(project.$project.products.$map.in.multiplier).toBe(
+      "$$product.multiplier",
+    );
   });
 });

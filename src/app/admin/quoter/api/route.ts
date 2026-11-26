@@ -73,6 +73,7 @@ function basePopulateQuoter(pipeline: PipelineStage[]) {
             _id: "$$product._id",
             amount: "$$product.amount",
             price: "$$product.price",
+            multiplier: "$$product.multiplier",
             isFinished: "$$product.isFinished",
             extras: "$$product.extras",
             productType: "$$product.productType",
@@ -311,6 +312,25 @@ export async function PATCH(request: Request) {
 
     // Mark as paid: PENDIENTE → PAGADO + assign orderNumber
     if (action === "MARK_PAID") {
+      const notPendingResponse = () =>
+        new Response(
+          JSON.stringify({
+            success: false,
+            message: "La cotización debe estar en estado PENDIENTE",
+          }),
+          { status: 400 },
+        );
+
+      // Check the status before allocating an order number so a repeated
+      // request does not burn a Sequence value.
+      const current = await Quoter.findById(quoterId);
+      if (!current) {
+        return new Response(JSON.stringify({ success: false }), {
+          status: 404,
+        });
+      }
+      if (current.status !== "PENDIENTE") return notPendingResponse();
+
       const { sequence } = await Sequence.findOneAndUpdate(
         {},
         { $inc: { "sequence.order": 1 } },
@@ -319,8 +339,10 @@ export async function PATCH(request: Request) {
       safeLog("New order sequence", sequence);
       const orderNumber = sequence.order;
 
-      const quoter = await Quoter.findByIdAndUpdate(
-        quoterId,
+      // Conditional update: if a concurrent request already marked it paid,
+      // this matches nothing and the existing orderNumber is kept.
+      const quoter = await Quoter.findOneAndUpdate(
+        { _id: quoterId, status: "PENDIENTE" },
         {
           status: "PAGADO",
           orderNumber,
@@ -329,11 +351,7 @@ export async function PATCH(request: Request) {
         { new: true },
       );
 
-      if (!quoter) {
-        return new Response(JSON.stringify({ success: false }), {
-          status: 404,
-        });
-      }
+      if (!quoter) return notPendingResponse();
       return Response.json({ success: true, orderNumber });
     }
 

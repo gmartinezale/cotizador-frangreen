@@ -90,7 +90,7 @@ export default function PendingCard({ quoter }: PendingCardProps) {
         );
         router.refresh();
       } else {
-        showToast(false, "Error al marcar como pagada");
+        showToast(false, res.message || "Error al marcar como pagada");
       }
     } catch {
       showToast(false, "Error al marcar como pagada");
