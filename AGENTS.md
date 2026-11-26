@@ -67,7 +67,7 @@ The issues found in the 2026-11-26 review are fixed, each with a test. What rema
 Smaller UI items found while fixing the mobile menu, not fixed:
 
 - **Scroll stays locked after resizing.** `layouts/sidebar.tsx` sets `document.body.style.overflow = "hidden"` while `mobileOpen` is true. If the window grows to `lg` with the drawer open, the drawer hides but the page cannot scroll until Escape closes it.
-- **English copy in the admin shell.** The mobile drawer title reads "Quoter Online", and the theme and logout buttons in `layouts/header.tsx` have English `aria-label`s.
+- **English `aria-label`s in the admin header.** The theme and logout buttons in `layouts/header.tsx` still have English `aria-label`s.
 
 ## Caution: unconfirmed / legacy code
 

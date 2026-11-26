@@ -8,6 +8,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/solid";
 import { Accordion, AccordionItem, Button } from "@heroui/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
@@ -240,15 +241,25 @@ export default function Sidebar({
             aria-label="Menú de navegación"
           >
             {/* Mobile header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-linear-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/50">
-                  <span className="text-white font-bold text-sm">Q</span>
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 dark:border-gray-800">
+              <Link
+                href="/admin/"
+                onClick={closeMobile}
+                className="flex min-w-0 items-center gap-2 rounded-lg"
+              >
+                <div className="w-8 h-8 shrink-0 rounded-lg overflow-hidden">
+                  <Image
+                    src="/logo.png"
+                    alt=""
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <span className="text-lg font-bold text-gray-900 dark:text-white">
-                  Quoter Online
+                <span className="truncate text-base font-bold text-gray-900 dark:text-white">
+                  Cotizador Fran Green
                 </span>
-              </div>
+              </Link>
               <Button
                 ref={mobileCloseRef}
                 isIconOnly
