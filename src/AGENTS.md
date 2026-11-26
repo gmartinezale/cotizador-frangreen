@@ -4,18 +4,18 @@ This file adds rules for everything under `src/`; also read the root `AGENTS.md`
 
 ## Layers and dependency direction
 
-| Layer                       | Responsibility                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `entities/`                 | Application-facing TypeScript shapes and domain constants                        |
-| `interfaces/`               | Reusable Mongoose subdocument interfaces and schemas                             |
-| `models/`                   | Mongoose collections, indexes, defaults, and persistence constraints             |
-| `lib/`                      | Server-only sessions, Mongo connection, security, PDF generation, server actions |
-| `config/fetch.ts` + `data/` | Browser/server fetch wrapper and route-oriented repositories                     |
-| `utils/`                    | Pure formatters: currency, calendar dates, Chile-time timestamps, theme          |
-| `proxy.ts`                  | Next.js 16 proxy (former middleware): session redirect for `/admin` and `/view`  |
-| `app/`                      | Pages and HTTP route handlers                                                    |
-| `components/`               | Interactive presentation and form state                                          |
-| `tests/`                    | Vitest suites; each file mocks its models (`setup.ts` only stubs `server-only`)  |
+| Layer                       | Responsibility                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------- |
+| `entities/`                 | Application-facing TypeScript shapes and domain constants                               |
+| `interfaces/`               | Reusable Mongoose subdocument interfaces and schemas                                    |
+| `models/`                   | Mongoose collections, indexes, defaults, and persistence constraints                    |
+| `lib/`                      | Server-only sessions, Mongo connection, security, PDF generation, server actions        |
+| `config/fetch.ts` + `data/` | Browser/server fetch wrapper and route-oriented repositories                            |
+| `utils/`                    | Pure formatters: currency, calendar dates, Chile-time timestamps (`theme.ts` is unused) |
+| `proxy.ts`                  | Next.js 16 proxy (former middleware): session redirect for `/admin` and `/view`         |
+| `app/`                      | Pages and HTTP route handlers                                                           |
+| `components/`               | Interactive presentation and form state                                                 |
+| `tests/`                    | Vitest suites; each file mocks its models (`setup.ts` only stubs `server-only`)         |
 
 Use entities for shared TypeScript contracts and models for database enforcement. A change to persisted quotation or product data normally requires reviewing the entity, Mongoose model/interface, API Zod schema, repository payload, UI calculation, PDF/view rendering, and tests. Do not silently add fields with `any` just to cross a layer boundary.
 
@@ -38,7 +38,7 @@ Use entities for shared TypeScript contracts and models for database enforcement
 - Repositories are thin clients for existing route handlers. Keep their methods and returned payload expectations synchronized with their routes. All quotation mutations go through one `PATCH /admin/quoter/api` with an `action` field; add a repository method per new action.
 - In the browser, call `XRepository.instance()` without a token: it returns a process-wide singleton and the same-origin `session` cookie is sent automatically. On the server, `instance(token)` builds a new, uncached repository and `FetchService` on every call, so each render sends its own `session` cookie. Never cache, share, or mutate a token-bound instance (`src/tests/repository-token.test.ts` covers this).
 - Product and quotation deletes are soft: products set `active: false`; quotations set `active: false` and `ANULADO`. Do not introduce hard deletes.
-- Models guard against hot-reload re-registration in different ways (`Quoter` deletes and rebuilds, `Product` overwrites, others reuse `models.X`). Follow the pattern already in the model you touch.
+- Models guard against hot-reload re-registration in different ways: `Quoter` deletes and rebuilds, `Product` overwrites, `User` and `Sequence` use `try { model(name) } catch`, and `Settings` and `RateLimit` reuse `models.X`. Follow the pattern already in the model you touch.
 - `generateQuoterPdf.ts` is the source for downloadable PDF bytes; the React PDF view is a separate browser-facing rendering path.
 
 ## Domain-change checklist

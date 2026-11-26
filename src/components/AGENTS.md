@@ -7,7 +7,7 @@ This file applies to `src/components/`. Read the root and `src/AGENTS.md` first.
 | Area         | Responsibility                                             |
 | ------------ | ---------------------------------------------------------- |
 | `elements/`  | Shared primitives such as table and toast                  |
-| `layouts/`   | Admin header, sidebar, and loading UI                      |
+| `layouts/`   | Admin header and sidebar (`loading.tsx` is unused)         |
 | `providers/` | HeroUI and theme providers                                 |
 | `template/`  | Feature UI for login, catalogue, quotations, and dashboard |
 | `skeletons/` | Loading states paired with server-page Suspense boundaries |
@@ -37,7 +37,7 @@ When the user says "pendientes", confirm whether they mean unpaid quotations or 
 
 ## Quotation UI consistency
 
-`template/Quoter/Create.tsx` (with `components/ProductForm`, `ExtraProducts`, `CustomProductForm`, `TotalAmount`), `template/Dashboard/EditQuoterModal.tsx`, the dashboard cards and `ModalDetailQuoter.tsx`, `QuoterPDFView.tsx`, and `lib/generateQuoterPdf.ts` present the same business data. When changing one of these concepts, inspect all affected renderers:
+`template/Quoter/Create.tsx` (with `components/ProductForm`, `ExtraProducts`, `CustomProductForm`, `TotalAmount`), `template/Dashboard/EditQuoterModal.tsx`, the dashboard cards, `QuoterPDFView.tsx`, and `lib/generateQuoterPdf.ts` present the same business data. When changing one of these concepts, inspect all affected renderers:
 
 - catalogue products, type, optional finish, extras, amount, and multiplier;
 - custom products;
@@ -46,7 +46,7 @@ When the user says "pendientes", confirm whether they mean unpaid quotations or 
 
 The visible total is: catalogue lines plus extras plus custom products, minus percentage discount, plus PAKET shipping. `REGION` and `EVENTO` display delivery context but normally do not add cost. Display produced units as amount × multiplier while retaining line-price semantics.
 
-There is no shared calculation module. The discount/total formula is duplicated in `Create.tsx`, `TotalAmount.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`, and multiplier resolution is duplicated in `OrderCard.tsx`, `ModalDetailQuoter.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`. Change every copy together, or extract a shared helper as part of the requested change.
+There is no shared calculation module. The discount/total formula is duplicated in `Create.tsx`, `TotalAmount.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`, and multiplier resolution is duplicated in `OrderCard.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`. Change every copy together, or extract a shared helper as part of the requested change.
 
 Shipping labels and options come from `SHIPPING_LABELS` / `SHIPPING_OPTIONS` in `src/entities/Quoter.ts`; the PAKET cost comes from `SettingsRepository`. Format money with `utils/formatCurrency`, delivery dates with `formatCalendarDate`, and timestamps with `formatChileDate`.
 
@@ -61,3 +61,7 @@ After a mutation, dashboard cards call `router.refresh()` to reload the server-p
 ## Legacy caution
 
 The Category components (`template/Category/CategoryTable.tsx`, `template/Modal/Category/form.tsx`) are tied to the unconfirmed category repository/API described in the root guide, and nothing imports `CategoryTable`. Do not use them as a template for new catalogue functionality without first confirming the backend contract.
+
+`template/Dashboard/CardQuoters.tsx` and `template/Dashboard/ModalDetailQuoter.tsx` are an older dashboard card and its detail modal: nothing imports `CardQuoters`, and only `CardQuoters` imports `ModalDetailQuoter`. They still hold their own copy of the multiplier logic. Do not treat them as live renderers or extend them; the active cards are the four in the dashboard table above. `layouts/loading.tsx` is also unused (it is not an App Router `loading.tsx`, since it lives outside `src/app/`).
+
+Deleting any of these unused files needs the user's approval.
