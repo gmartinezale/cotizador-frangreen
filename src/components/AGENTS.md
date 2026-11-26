@@ -22,23 +22,42 @@ Feature components fetch or mutate through repositories in `src/data`; do not ca
 - UI text is Spanish. Preserve responsive behavior from narrow mobile layouts through desktop admin views.
 - Forms use React Hook Form and `Controller` where appropriate. Report mutation outcomes through `ToastContext`; keep loading, error, and disabled states explicit.
 
+## Dashboard columns
+
+`template/Dashboard/QuoterDashboard.tsx` renders one column per status. The visible labels do not match the status names, so map user requests carefully:
+
+| Column title (UI)         | Status       | Card component  | Main actions                                              |
+| ------------------------- | ------------ | --------------- | --------------------------------------------------------- |
+| "Cotizaciones Pendientes" | `PENDIENTE`  | `PendingCard`   | Mark paid, edit (`EditQuoterModal`), shipping, annul, PDF |
+| "Pendientes"              | `PAGADO`     | `PaymentCard`   | Start order, invoice number, delivery date, PDF           |
+| "En Proceso"              | `EN PROCESO` | `OrderCard`     | Toggle items finished, shipping, date, invoice, PDF       |
+| "Completadas"             | `COMPLETA`   | `CompletedCard` | PDF                                                       |
+
+When the user says "pendientes", confirm whether they mean unpaid quotations or paid orders not yet started.
+
 ## Quotation UI consistency
 
-`template/Quoter/Create.tsx`, `template/Dashboard/EditQuoterModal.tsx`, dashboard cards, `QuoterPDFView.tsx`, and `lib/generateQuoterPdf.ts` present the same business data. When changing one of these concepts, inspect all affected renderers:
+`template/Quoter/Create.tsx` (with `components/ProductForm`, `ExtraProducts`, `CustomProductForm`, `TotalAmount`), `template/Dashboard/EditQuoterModal.tsx`, the dashboard cards and `ModalDetailQuoter.tsx`, `QuoterPDFView.tsx`, and `lib/generateQuoterPdf.ts` present the same business data. When changing one of these concepts, inspect all affected renderers:
 
 - catalogue products, type, optional finish, extras, amount, and multiplier;
 - custom products;
-- subtotal, discount, delivery type/cost, and final total;
+- subtotal, discount, delivery type/cost, and final total (including the IVA breakdown in both PDF renderers);
 - product completion and quotation status.
 
 The visible total is: catalogue lines plus extras plus custom products, minus percentage discount, plus PAKET shipping. `REGION` and `EVENTO` display delivery context but normally do not add cost. Display produced units as amount × multiplier while retaining line-price semantics.
+
+There is no shared calculation module. The discount/total formula is duplicated in `Create.tsx`, `TotalAmount.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`, and multiplier resolution is duplicated in `OrderCard.tsx`, `ModalDetailQuoter.tsx`, `EditQuoterModal.tsx`, `QuoterPDFView.tsx`, and `generateQuoterPdf.ts`. Change every copy together, or extract a shared helper as part of the requested change.
+
+Shipping labels and options come from `SHIPPING_LABELS` / `SHIPPING_OPTIONS` in `src/entities/Quoter.ts`; the PAKET cost comes from `SettingsRepository`. Format money with `utils/formatCurrency`, delivery dates with `formatCalendarDate`, and timestamps with `formatChileDate`.
+
+After a mutation, dashboard cards call `router.refresh()` to reload the server-preloaded columns; follow that pattern instead of patching local lists.
 
 ## Accessibility and quality
 
 - Use native buttons for actions, labels for controls, meaningful loading/error feedback, and keyboard-reachable dialogs and controls. Do not encode meaning by color alone.
 - Keep modals, tables, and forms usable on mobile and in both themes.
-- If available, consult `.agents/skills/frontend-design`, `.agents/skills/tailwind-css-patterns`, or `.agents/skills/accessibility` for substantial UI work; their use is optional.
+- If available, consult the UI skills listed in the root guide (for example `.agents/skills/frontend-design`, `tailwind-css-patterns`, or `accessibility`) for substantial UI work; their use is optional.
 
 ## Legacy caution
 
-The Category components are tied to the unconfirmed category repository/API described in the root guide. Do not use them as a template for new catalogue functionality without first confirming the backend contract.
+The Category components (`template/Category/CategoryTable.tsx`, `template/Modal/Category/form.tsx`) are tied to the unconfirmed category repository/API described in the root guide, and nothing imports `CategoryTable`. Do not use them as a template for new catalogue functionality without first confirming the backend contract.
