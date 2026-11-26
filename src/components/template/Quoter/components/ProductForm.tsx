@@ -1,6 +1,6 @@
 "use client";
-import { ChangeEvent, useState } from "react";
-import { Product, ProductPrice, ProductType } from "@/entities/Product";
+import { ChangeEvent } from "react";
+import { Product } from "@/entities/Product";
 import { ProductsQuoter } from "@/entities/Quoter";
 import {
   Select,
@@ -15,21 +15,20 @@ import {
 } from "@heroui/react";
 import { DocumentPlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import formatCurrency from "@/utils/formatCurrency";
+import {
+  findLineFinish,
+  findLineProduct,
+  findLineType,
+  getFinishKey,
+  getLineAvailableExtras,
+  getTypeKey,
+} from "./catalogLine";
 
 interface ProductFormProps {
   index: number;
   products: Product[];
   productQuoters: ProductsQuoter[];
   setProductQuoters: (products: ProductsQuoter[]) => void;
-  onExtrasUpdate: (index: number, extras: ProductPrice[]) => void;
-}
-
-function getTypeKey(type: ProductType): string {
-  return type._id ?? type.description;
-}
-
-function getFinishKey(finish: ProductPrice): string {
-  return finish._id ?? finish.description;
 }
 
 export function ProductForm({
@@ -37,13 +36,14 @@ export function ProductForm({
   products,
   productQuoters,
   setProductQuoters,
-  onExtrasUpdate,
 }: ProductFormProps) {
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [selectedType, setSelectedType] = useState<ProductType | null>(null);
-  const [localAvailableExtras, setLocalAvailableExtras] = useState<
-    ProductPrice[]
-  >([]);
+  // Everything shown is derived from this line's data (see catalogLine.ts),
+  // so removing an earlier line cannot leave a stale selection here.
+  const currentProduct = productQuoters[index];
+  const selectedProduct = findLineProduct(products, currentProduct);
+  const selectedType = findLineType(selectedProduct, currentProduct);
+  const selectedFinish = findLineFinish(selectedType, currentProduct);
+  const availableExtras = getLineAvailableExtras(products, currentProduct);
 
   const changeProductSelect = (e: ChangeEvent<HTMLSelectElement>) => {
     try {
@@ -53,10 +53,6 @@ export function ProductForm({
       const product = products.find((p) => p._id === productId);
 
       if (!product) return;
-
-      setSelectedProduct(product);
-      setSelectedType(null);
-      setLocalAvailableExtras([]);
 
       setProductQuoters(
         productQuoters.map((productQuoter, productIndex) =>
@@ -84,17 +80,6 @@ export function ProductForm({
       (candidate) => getTypeKey(candidate) === e.target.value,
     );
     if (!type) return;
-
-    setSelectedType(type);
-
-    // Combinar extras del tipo + extras generales del producto
-    const typeExtras = type.extras || [];
-    const generalExtras = selectedProduct.extras || [];
-    const allExtras = [...typeExtras, ...generalExtras];
-    setLocalAvailableExtras(allExtras);
-
-    // Actualizar extras disponibles en el padre
-    onExtrasUpdate(index, allExtras);
 
     // Si el tipo tiene precio directo y no tiene acabados, usar ese precio
     const price =
@@ -179,7 +164,6 @@ export function ProductForm({
 
   const hasFinishes =
     selectedType && selectedType.finishes && selectedType.finishes.length > 0;
-  const currentProduct = productQuoters[index];
   const multiplier =
     currentProduct?.multiplier && currentProduct.multiplier > 1
       ? currentProduct.multiplier
@@ -241,6 +225,7 @@ export function ProductForm({
                   "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
               }}
               isRequired
+              selectedKeys={selectedProduct?._id ? [selectedProduct._id] : []}
               onChange={(e) => {
                 const mockEvent = {
                   target: { value: e.target.value },
@@ -271,6 +256,7 @@ export function ProductForm({
               }}
               isRequired
               isDisabled={!selectedProduct}
+              selectedKeys={selectedType ? [getTypeKey(selectedType)] : []}
               onChange={(e) => {
                 const mockEvent = {
                   target: { value: e.target.value },
@@ -306,6 +292,9 @@ export function ProductForm({
                     "bg-white dark:bg-gray-900/50 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500",
                 }}
                 isRequired
+                selectedKeys={
+                  selectedFinish ? [getFinishKey(selectedFinish)] : []
+                }
                 onChange={(e) => {
                   const mockEvent = {
                     target: { value: e.target.value },
@@ -350,7 +339,7 @@ export function ProductForm({
         </div>
 
         {/* Botón para agregar extras */}
-        {localAvailableExtras.length > 0 && (
+        {availableExtras.length > 0 && (
           <div className="mt-1 sm:mt-2">
             <Divider className="bg-gray-200 dark:bg-gray-700 mb-3 sm:mb-4" />
             <Button
@@ -364,9 +353,9 @@ export function ProductForm({
               Agregar Extra
             </Button>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5 sm:mt-2">
-              {localAvailableExtras.length} extra
-              {localAvailableExtras.length !== 1 ? "s" : ""} disponible
-              {localAvailableExtras.length !== 1 ? "s" : ""}
+              {availableExtras.length} extra
+              {availableExtras.length !== 1 ? "s" : ""} disponible
+              {availableExtras.length !== 1 ? "s" : ""}
             </p>
           </div>
         )}

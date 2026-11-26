@@ -24,12 +24,13 @@ import {
   SHIPPING_OPTIONS,
   ShippingType,
 } from "@/entities/Quoter";
-import { Product, ProductDoc, ProductPrice } from "@/entities/Product";
+import { Product, ProductDoc } from "@/entities/Product";
 import { ProductRepository } from "@/data/products.repository";
 import { QuoterRepository } from "@/data/quoter.repository";
 import { ProductForm } from "@/components/template/Quoter/components/ProductForm";
 import { ExtraProducts } from "@/components/template/Quoter/components/ExtraProducts";
 import { CustomProductForm } from "@/components/template/Quoter/components/CustomProductForm";
+import { getLineAvailableExtras } from "@/components/template/Quoter/components/catalogLine";
 import { ToastContext } from "@/components/elements/Toast/ToastComponent";
 import formatCurrency from "@/utils/formatCurrency";
 import { useRouter } from "next/navigation";
@@ -168,7 +169,6 @@ function ExistingProductRow({
 type EditState = {
   existingProducts: ProductsQuoter[];
   newCatalogProducts: ProductsQuoter[];
-  newProductExtras: Record<number, ProductPrice[]>;
   customProducts: CustomProduct[];
   discount: number;
   shippingType: ShippingType | null;
@@ -187,7 +187,6 @@ type EditAction =
   | { type: "REMOVE_EXISTING"; index: number }
   | { type: "ADD_NEW_CATALOG" }
   | { type: "SET_NEW_CATALOG"; payload: ProductsQuoter[] }
-  | { type: "SET_NEW_EXTRAS"; index: number; extras: ProductPrice[] }
   | { type: "ADD_CUSTOM" }
   | { type: "SET_CUSTOM"; payload: CustomProduct[] }
   | { type: "SET_DISCOUNT"; payload: number }
@@ -202,7 +201,6 @@ function editReducer(state: EditState, action: EditAction): EditState {
         ...state,
         existingProducts: (action.quoter.products || []).map((p) => ({ ...p })),
         newCatalogProducts: [],
-        newProductExtras: {},
         customProducts: (action.quoter.customProducts || []).map((c) => ({
           ...c,
         })),
@@ -243,14 +241,6 @@ function editReducer(state: EditState, action: EditAction): EditState {
       };
     case "SET_NEW_CATALOG":
       return { ...state, newCatalogProducts: action.payload };
-    case "SET_NEW_EXTRAS":
-      return {
-        ...state,
-        newProductExtras: {
-          ...state.newProductExtras,
-          [action.index]: action.extras,
-        },
-      };
     case "ADD_CUSTOM":
       return {
         ...state,
@@ -277,7 +267,6 @@ function editReducer(state: EditState, action: EditAction): EditState {
 const initialState: EditState = {
   existingProducts: [],
   newCatalogProducts: [],
-  newProductExtras: {},
   customProducts: [],
   discount: 0,
   shippingType: null,
@@ -299,7 +288,6 @@ export default function EditQuoterModal({
   const {
     existingProducts,
     newCatalogProducts,
-    newProductExtras,
     customProducts,
     discount,
     shippingType,
@@ -463,7 +451,7 @@ export default function EditQuoterModal({
                   />
                 ))}
 
-                {newCatalogProducts.map((_, idx) => (
+                {newCatalogProducts.map((line, idx) => (
                   <div key={`new-${formKey}-${idx}`}>
                     <ProductForm
                       index={idx}
@@ -472,14 +460,11 @@ export default function EditQuoterModal({
                       setProductQuoters={(v) =>
                         dispatch({ type: "SET_NEW_CATALOG", payload: v })
                       }
-                      onExtrasUpdate={(i, extras) =>
-                        dispatch({ type: "SET_NEW_EXTRAS", index: i, extras })
-                      }
                     />
                     {newCatalogProducts[idx]?.extras?.length > 0 && (
                       <ExtraProducts
                         index={idx}
-                        availableExtras={newProductExtras[idx] || []}
+                        availableExtras={getLineAvailableExtras(catalog, line)}
                         productQuoters={newCatalogProducts}
                         setProductQuoters={(v) =>
                           dispatch({ type: "SET_NEW_CATALOG", payload: v })

@@ -1,5 +1,5 @@
 "use client";
-import { Product, ProductPrice } from "@/entities/Product";
+import { Product } from "@/entities/Product";
 import {
   ProductsQuoter,
   CustomProduct,
@@ -22,6 +22,7 @@ import { ProductForm } from "./components/ProductForm";
 import { ExtraProducts } from "./components/ExtraProducts";
 import { CustomProductForm } from "./components/CustomProductForm";
 import { TotalAmount } from "./components/TotalAmount";
+import { getLineAvailableExtras } from "./components/catalogLine";
 import formatCurrency from "@/utils/formatCurrency";
 
 interface ICreateQuoterProps {
@@ -41,7 +42,6 @@ const emptyProduct: ProductsQuoter = {
 type QuoterFormState = {
   productQuoters: ProductsQuoter[];
   customProducts: CustomProduct[];
-  availableExtras: Record<number, ProductPrice[]>;
   discount: number;
   shippingType: ShippingType | null;
   shippingCost: number;
@@ -54,7 +54,6 @@ type QuoterFormAction =
   | { type: "ADD_PRODUCT" }
   | { type: "SET_CUSTOM_PRODUCTS"; payload: CustomProduct[] }
   | { type: "ADD_CUSTOM_PRODUCT" }
-  | { type: "SET_EXTRAS"; index: number; extras: ProductPrice[] }
   | { type: "SET_DISCOUNT"; payload: number }
   | { type: "SET_SHIPPING_TYPE"; payload: ShippingType | null }
   | { type: "SET_SHIPPING_COST"; payload: number }
@@ -63,7 +62,6 @@ type QuoterFormAction =
 const initialFormState: QuoterFormState = {
   productQuoters: [{ ...emptyProduct }],
   customProducts: [],
-  availableExtras: {},
   discount: 0,
   shippingType: null,
   shippingCost: 0,
@@ -91,14 +89,6 @@ function quoterFormReducer(
           ...state.customProducts,
           { description: "", price: 0, amount: 1 },
         ],
-      };
-    case "SET_EXTRAS":
-      return {
-        ...state,
-        availableExtras: {
-          ...state.availableExtras,
-          [action.index]: action.extras,
-        },
       };
     case "SET_DISCOUNT":
       return { ...state, discount: action.payload };
@@ -134,7 +124,6 @@ export default function CreateQuoter({ initialProducts }: ICreateQuoterProps) {
   const {
     productQuoters,
     customProducts,
-    availableExtras,
     discount,
     shippingType,
     shippingCost,
@@ -217,8 +206,6 @@ export default function CreateQuoter({ initialProducts }: ICreateQuoterProps) {
 
   const handleAddProduct = () => dispatch({ type: "ADD_PRODUCT" });
   const handleAddCustomProduct = () => dispatch({ type: "ADD_CUSTOM_PRODUCT" });
-  const handleExtrasUpdate = (index: number, extras: ProductPrice[]) =>
-    dispatch({ type: "SET_EXTRAS", index, extras });
   const handleDiscountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = Math.min(Math.max(parseFloat(e.target.value) || 0, 0), 100);
     dispatch({ type: "SET_DISCOUNT", payload: value });
@@ -309,7 +296,10 @@ export default function CreateQuoter({ initialProducts }: ICreateQuoterProps) {
                       control={control}
                       defaultValue={""}
                       render={({ field }) => (
+                        // The picker keeps its own value: remount it on RESET
+                        // so it does not show the previous quotation's date.
                         <DatePicker
+                          key={formKey}
                           variant="bordered"
                           label="Fecha de entrega"
                           classNames={{
@@ -412,12 +402,14 @@ export default function CreateQuoter({ initialProducts }: ICreateQuoterProps) {
                         setProductQuoters={(v) =>
                           dispatch({ type: "SET_PRODUCT_QUOTERS", payload: v })
                         }
-                        onExtrasUpdate={handleExtrasUpdate}
                       />
                       {productQuoters[index].extras.length > 0 && (
                         <ExtraProducts
                           index={index}
-                          availableExtras={availableExtras[index] || []}
+                          availableExtras={getLineAvailableExtras(
+                            initialProducts,
+                            item,
+                          )}
                           productQuoters={productQuoters}
                           setProductQuoters={(v) =>
                             dispatch({
@@ -475,21 +467,33 @@ export default function CreateQuoter({ initialProducts }: ICreateQuoterProps) {
                       Descargar Cotización #{ui.savedQuoterNumber}
                     </Button>
                   )}
-                  <Button
-                    type="submit"
-                    color="success"
-                    size="lg"
-                    variant="shadow"
-                    isLoading={ui.isLoading}
-                    className="font-semibold w-full sm:w-auto"
-                    onPress={() =>
-                      setUI((prev) => ({ ...prev, savedQuoterNumber: null }))
-                    }
-                  >
-                    {ui.savedQuoterNumber
-                      ? "Nueva Cotización"
-                      : "Guardar Cotización"}
-                  </Button>
+                  {ui.savedQuoterNumber ? (
+                    // The form is already reset after a save: this only hides
+                    // the download button and must not submit the empty form.
+                    <Button
+                      type="button"
+                      color="success"
+                      size="lg"
+                      variant="shadow"
+                      className="font-semibold w-full sm:w-auto"
+                      onPress={() =>
+                        setUI((prev) => ({ ...prev, savedQuoterNumber: null }))
+                      }
+                    >
+                      Nueva Cotización
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      color="success"
+                      size="lg"
+                      variant="shadow"
+                      isLoading={ui.isLoading}
+                      className="font-semibold w-full sm:w-auto"
+                    >
+                      Guardar Cotización
+                    </Button>
+                  )}
                 </div>
               </div>
             </form>
