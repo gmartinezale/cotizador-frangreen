@@ -76,11 +76,16 @@ const ProductTable = ({ initialProducts, categoryId }: IProductTableProps) => {
     try {
       setIsLoading(true);
       const repository = ProductRepository.instance();
-      await repository.deleteProduct(id);
-      showToast(true, "Producto eliminada");
+      // FetchService resolves 4xx/5xx responses too: check `success`.
+      const res = await repository.deleteProduct(id);
+      if (!res?.success) {
+        showToast(false, res?.message || "No se pudo eliminar el producto");
+        return;
+      }
+      showToast(true, "Producto eliminado");
     } catch (error) {
       console.error("Error delete product: ", error);
-      showToast(false, "Ocurrío un error al eliminar el producto");
+      showToast(false, "Ocurrió un error al eliminar el producto");
       throw error;
     } finally {
       setUpdateData(true);

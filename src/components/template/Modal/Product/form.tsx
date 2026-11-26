@@ -20,6 +20,7 @@ import {
   UseFormWatch,
 } from "react-hook-form";
 import { ToastContext } from "@/components/elements/Toast/ToastComponent";
+import { copyProductType } from "./copyProductType";
 import {
   MinusIcon,
   PlusIcon,
@@ -394,18 +395,7 @@ export function FormProduct({
   const copyType = (index: number) => {
     const typeToCopy = watch(`types.${index}`);
     if (typeToCopy) {
-      // Crear una copia profunda del tipo
-      const copiedType = {
-        description: `${typeToCopy.description} (Copia)`,
-        price: typeToCopy.price,
-        finishes: typeToCopy.finishes
-          ? [...typeToCopy.finishes.map((f) => ({ ...f, _id: undefined }))]
-          : [],
-        extras: typeToCopy.extras
-          ? [...typeToCopy.extras.map((e) => ({ ...e, _id: undefined }))]
-          : [],
-      };
-      appendType(copiedType);
+      appendType(copyProductType(typeToCopy));
     }
   };
 
@@ -457,14 +447,26 @@ export function FormProduct({
       setIsSaving(true);
       const repository = ProductRepository.instance();
 
-      if (data.id) {
-        await repository.editProduct(data);
-        showToast(true, "Producto actualizado correctamente");
-      } else {
-        await repository.addProduct(data);
-        showToast(true, "Producto agregado correctamente");
+      // FetchService resolves 4xx/5xx responses too: check `success`.
+      const res = data.id
+        ? await repository.editProduct(data)
+        : await repository.addProduct(data);
+
+      if (!res?.success) {
+        showToast(
+          false,
+          res?.message || "No se pudo guardar el producto",
+          res?.errors?.[0]?.message,
+        );
+        return;
       }
 
+      showToast(
+        true,
+        data.id
+          ? "Producto actualizado correctamente"
+          : "Producto agregado correctamente",
+      );
       closeProductFormModal(true);
       reset();
     } catch (error) {
