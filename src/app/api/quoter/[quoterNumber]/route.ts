@@ -1,5 +1,7 @@
 import { connectDB } from "@/lib/mongo";
 import Quoter from "@/models/quoter";
+import { getSession } from "@/lib/dal";
+import { safeErrorLog, unauthorizedResponse } from "@/lib/security";
 import { NextRequest } from "next/server";
 
 export async function GET(
@@ -7,6 +9,10 @@ export async function GET(
   { params }: { params: Promise<{ quoterNumber: string }> },
 ) {
   try {
+    // The proxy matcher excludes /api, so this handler checks the session itself.
+    const session = await getSession();
+    if (!session) return unauthorizedResponse();
+
     const { quoterNumber } = await params;
     const number = parseInt(quoterNumber, 10);
 
@@ -36,7 +42,7 @@ export async function GET(
 
     return Response.json({ success: true, quoter });
   } catch (error) {
-    console.error("Error getting quoter by number:", error);
+    safeErrorLog("Error getting quoter by number", error);
     return new Response(JSON.stringify({ success: false }), {
       status: 500,
     });
