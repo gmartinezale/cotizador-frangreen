@@ -2,8 +2,6 @@
 
 import { MaterialReactTable } from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
-import { useMemo } from "react";
-import { useTheme } from "next-themes";
 
 interface ITableProps {
   columns: any[];
@@ -11,26 +9,36 @@ interface ITableProps {
   isLoading: boolean;
 }
 
+// Table colors are CSS variables switched by the `dark` class that next-themes
+// sets on <html>. They used to be picked in JS from useTheme(), whose value is
+// unknown during SSR: the server rendered light colors, the client dark ones,
+// and MUI generated different class names (hydration mismatch). Every element
+// styled below renders inside the wrapper that defines the variables.
+const TABLE_COLOR_VARS = [
+  "[--table-bg:#ffffff] dark:[--table-bg:#2a2a2a]",
+  "[--table-header-bg:#f9fafb] dark:[--table-header-bg:#333333]",
+  "[--table-row-hover:#f3f4f6] dark:[--table-row-hover:#3a3a3a]",
+  "[--table-border:#e5e7eb] dark:[--table-border:#404040]",
+  "[--table-text:#111827] dark:[--table-text:#e5e5e5]",
+  "[--table-text-secondary:#6b7280] dark:[--table-text-secondary:#a0a0a0]",
+  "[--table-input-bg:#ffffff] dark:[--table-input-bg:#1f1f1f]",
+].join(" ");
+
+const tableTheme = {
+  baseBackgroundColor: "var(--table-bg)",
+  paperBackgroundColor: "var(--table-bg)",
+  headerBackgroundColor: "var(--table-header-bg)",
+  rowBackgroundColor: "var(--table-bg)",
+  rowHoverColor: "var(--table-row-hover)",
+  borderColor: "var(--table-border)",
+  textColor: "var(--table-text)",
+  textSecondary: "var(--table-text-secondary)",
+  inputBackground: "var(--table-input-bg)",
+};
+
 const Table = ({ columns, data, isLoading }: ITableProps) => {
-  const { theme } = useTheme();
-
-  const tableTheme = useMemo(() => {
-    const isDark = theme === "dark";
-    return {
-      baseBackgroundColor: isDark ? "#2a2a2a" : "#ffffff",
-      paperBackgroundColor: isDark ? "#2a2a2a" : "#ffffff",
-      headerBackgroundColor: isDark ? "#333333" : "#f9fafb",
-      rowBackgroundColor: isDark ? "#2a2a2a" : "#ffffff",
-      rowHoverColor: isDark ? "#3a3a3a" : "#f3f4f6",
-      borderColor: isDark ? "#404040" : "#e5e7eb",
-      textColor: isDark ? "#e5e5e5" : "#111827",
-      textSecondary: isDark ? "#a0a0a0" : "#6b7280",
-      inputBackground: isDark ? "#1f1f1f" : "#ffffff",
-    };
-  }, [theme]);
-
   return (
-    <div className="w-full">
+    <div className={`w-full ${TABLE_COLOR_VARS}`}>
       <MaterialReactTable
         data={data}
         columns={columns}
