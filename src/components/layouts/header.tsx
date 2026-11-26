@@ -11,7 +11,7 @@ import { Button } from "@heroui/react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, type RefObject } from "react";
 import { logout } from "@/lib/actions";
 import { useEffect, useState } from "react";
 
@@ -20,13 +20,15 @@ interface IHeaderProps {
   toggleOpen?: boolean;
   setMobileOpen: (mobileOpen: boolean) => void;
   mobileOpen?: boolean;
+  mobileToggleRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export default function Header({
   setToggleOpen,
   toggleOpen,
   setMobileOpen,
-  mobileOpen,
+  mobileOpen = false,
+  mobileToggleRef,
 }: IHeaderProps) {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -59,18 +61,25 @@ export default function Header({
               variant="light"
               className="hidden lg:flex hover:bg-gray-100 dark:hover:bg-gray-800"
               onPress={toggleSidebar}
-              aria-label="Toggle sidebar"
+              aria-label={
+                toggleOpen ? "Contraer menú lateral" : "Expandir menú lateral"
+              }
+              aria-expanded={!!toggleOpen}
+              aria-controls="sidebar"
             >
               <Bars3Icon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
             </Button>
 
             {/* Mobile sidebar toggle */}
             <Button
+              ref={mobileToggleRef}
               isIconOnly
               variant="light"
               className="lg:hidden hover:bg-gray-100 dark:hover:bg-gray-800"
               onPress={toggleMobileSidebar}
-              aria-label="Toggle mobile sidebar"
+              aria-label={mobileOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-sidebar"
             >
               {mobileOpen ? (
                 <XMarkIcon className="w-5 h-5 text-gray-600 dark:text-gray-400" />

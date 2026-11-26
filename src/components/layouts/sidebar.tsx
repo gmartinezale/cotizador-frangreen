@@ -10,12 +10,14 @@ import {
 import { Accordion, AccordionItem, Button } from "@heroui/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 
 interface ISidebarProps {
   toggleOpen?: boolean;
   mobileOpen?: boolean;
   setMobileOpen?: (open: boolean) => void;
+  /** Header button that gets focus back when the mobile drawer closes. */
+  mobileToggleRef?: RefObject<HTMLButtonElement | null>;
 }
 
 const naviItems = [
@@ -51,9 +53,15 @@ interface NavContentProps {
   pathname: string;
   toggleOpen: boolean;
   mobileOpen: boolean;
+  onNavigate?: () => void;
 }
 
-function NavContent({ pathname, toggleOpen, mobileOpen }: NavContentProps) {
+function NavContent({
+  pathname,
+  toggleOpen,
+  mobileOpen,
+  onNavigate,
+}: NavContentProps) {
   return (
     <nav className="flex-1 px-3 space-y-1">
       <ul className="pb-2 space-y-1">
@@ -93,6 +101,7 @@ function NavContent({ pathname, toggleOpen, mobileOpen }: NavContentProps) {
                           <li key={child.url}>
                             <Link
                               href={child.url}
+                              onClick={onNavigate}
                               className={`flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
                                 child.url === pathname
                                   ? "bg-blue-600 text-white font-medium shadow-sm"
@@ -123,6 +132,7 @@ function NavContent({ pathname, toggleOpen, mobileOpen }: NavContentProps) {
             <li key={item.url}>
               <Link
                 href={item.url}
+                onClick={onNavigate}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
                   item.url === pathname
                     ? "bg-blue-600 text-white font-medium shadow-sm"
@@ -146,6 +156,7 @@ export default function Sidebar({
   toggleOpen = true,
   mobileOpen = false,
   setMobileOpen,
+  mobileToggleRef,
 }: ISidebarProps) {
   const pathname = usePathname();
   // useSyncExternalStore returns false on server, true on client — without extra renders
@@ -155,12 +166,31 @@ export default function Sidebar({
     () => false,
   );
 
-  // Close mobile sidebar on route change
+  const mobileAsideRef = useRef<HTMLElement>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement>(null);
+  const wasMobileOpen = useRef(false);
+
+  // Route changes close the drawer in AdminLayout; links also close it here so
+  // tapping the current page's link closes it too.
+  const closeMobile = () => setMobileOpen?.(false);
+
+  // Move focus into the drawer when it opens and back to the menu button when
+  // it closes, so keyboard users are not left on content hidden by `inert`.
   useEffect(() => {
-    if (mobileOpen && setMobileOpen) {
-      setMobileOpen(false);
+    if (mobileOpen) {
+      mobileCloseRef.current?.focus({ preventScroll: true });
+    } else if (wasMobileOpen.current) {
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        mobileAsideRef.current?.contains(active)
+      ) {
+        mobileToggleRef?.current?.focus({ preventScroll: true });
+      }
     }
-  }, [pathname, mobileOpen, setMobileOpen]);
+    wasMobileOpen.current = mobileOpen;
+  }, [mobileOpen, mobileToggleRef]);
 
   // Close mobile sidebar on escape key
   useEffect(() => {
@@ -194,17 +224,20 @@ export default function Sidebar({
           {mobileOpen && (
             <div
               className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
-              onClick={() => setMobileOpen?.(false)}
+              onClick={closeMobile}
               aria-hidden="true"
             />
           )}
 
           {/* Mobile sidebar */}
           <aside
+            id="mobile-sidebar"
+            ref={mobileAsideRef}
+            inert={!mobileOpen}
             className={`fixed top-0 left-0 z-50 h-full w-72 bg-white dark:bg-[#232323] border-r border-gray-200 dark:border-gray-800 transform transition-transform duration-300 ease-in-out lg:hidden ${
               mobileOpen ? "translate-x-0" : "-translate-x-full"
             }`}
-            aria-label="Mobile sidebar"
+            aria-label="Menú de navegación"
           >
             {/* Mobile header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-800">
@@ -217,11 +250,12 @@ export default function Sidebar({
                 </span>
               </div>
               <Button
+                ref={mobileCloseRef}
                 isIconOnly
                 variant="light"
                 size="sm"
-                onPress={() => setMobileOpen?.(false)}
-                aria-label="Close sidebar"
+                onPress={closeMobile}
+                aria-label="Cerrar menú"
               >
                 <XMarkIcon className="w-5 h-5 text-gray-600 dark:text-gray-400" />
               </Button>
@@ -233,6 +267,7 @@ export default function Sidebar({
                 pathname={pathname}
                 toggleOpen={toggleOpen}
                 mobileOpen={mobileOpen}
+                onNavigate={closeMobile}
               />
             </div>
           </aside>
