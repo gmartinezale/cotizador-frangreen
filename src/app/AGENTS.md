@@ -58,8 +58,9 @@ This file applies to `src/app/`. Read the root and `src/AGENTS.md` first.
 - Start protected handlers with `getSession()` and return `unauthorizedResponse()` when absent.
 - For every state-changing request, call `validateOrigin(request)` before persistence. Validate IDs with `isValidObjectId()` before querying Mongoose.
 - Parse and validate JSON payloads with Zod at the boundary. Return the existing JSON style (`success: boolean`, optional `message` / data) and appropriate 4xx/5xx statuses. Some older handlers use `msg` instead of `message` for validation errors; do not change an existing key without checking its consumers.
+- Do not rename or remove fields in existing request or response payloads; add optional fields instead. Their consumers are the repositories in `src/data`, the dashboard cards, `/view/[slug]`, and both PDF renderers.
 - Call `connectDB()` only after auth/origin checks. Use `safeErrorLog` rather than exposing server error details.
-- Preserve action validation and status guards in `admin/quoter/api`. To extend quotation mutations, add the action to `VALID_ACTIONS`, a repository method in `src/data/quoter.repository.ts`, and a case in `src/tests/quoter-patch.test.ts`.
+- Preserve action validation and status guards in `admin/quoter/api`. To extend quotation mutations, add the action to `VALID_ACTIONS` and a repository method in `src/data/quoter.repository.ts`.
 - The quoter GET aggregation (`basePopulateQuoter`) projects an explicit field list. A new persisted quotation or line field is invisible to the dashboard until it is added there.
 - `admin/settings/api` GET is read-only. When no settings document exists it returns the compatible in-memory default `{ shippingCost: 0 }`; only its CSRF-protected PUT may persist settings.
 - Delivery dates are calendar values. Render them through `formatCalendarDate` with the UTC timezone so users west of UTC do not see the previous day.

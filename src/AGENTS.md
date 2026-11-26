@@ -35,6 +35,7 @@ Use entities for shared TypeScript contracts and models for database enforcement
 
 - `lib/mongo.ts` owns the cached Mongoose connection; call `connectDB()` before model access.
 - `lib/session.ts`, `lib/dal.ts`, and `lib/security.ts` are server-only. Preserve the HTTP-only signed `session` cookie and use `safeLog` / `safeErrorLog` for server diagnostics.
+- Do not change the connection setup in `lib/mongo.ts`, the session handling in `lib/session.ts`, the helpers in `lib/security.ts`, or the redirect flow in `proxy.ts` without the user's confirmation.
 - Repositories are thin clients for existing route handlers. Keep their methods and returned payload expectations synchronized with their routes. All quotation mutations go through one `PATCH /admin/quoter/api` with an `action` field; add a repository method per new action.
 - In the browser, call `XRepository.instance()` without a token: it returns a process-wide singleton and the same-origin `session` cookie is sent automatically. On the server, `instance(token)` builds a new, uncached repository and `FetchService` on every call, so each render sends its own `session` cookie. Never cache, share, or mutate a token-bound instance (`src/tests/repository-token.test.ts` covers this).
 - Product and quotation deletes are soft: products set `active: false`; quotations set `active: false` and `ANULADO`. Do not introduce hard deletes.
@@ -46,21 +47,15 @@ Use entities for shared TypeScript contracts and models for database enforcement
 1. Preserve Mongo constraints and migration compatibility for existing documents.
 2. Validate untrusted request data at the route boundary with Zod.
 3. Recalculate or snapshot dependent quotation fields consistently.
-4. Update a focused test in `src/tests/` when a route action or security rule changes.
 
-## Testing and change completion
+The closing checklist and the risk declaration are in the root `AGENTS.md`.
 
-- Do not remove existing tests.
-- When adding logic, prefer focused tests that follow the current patterns in `src/tests/`.
+## Queries and caching
 
-## Backend completion criteria
-
-Before completing a backend task, verify:
-
-- [ ] `pnpm lint` has no new errors.
-- [ ] `pnpm test` has no broken tests.
-- [ ] `pnpm build` completes without TypeScript errors.
-- [ ] No delete operations were introduced.
-- [ ] Every potential database write or update has received explicit senior review.
-- [ ] Existing contracts remain compatible.
-- [ ] Query costs and operational risks are bounded.
+- Paginate and bound new listings. The current listings (`GET /admin/quoter/api` and `GET /admin/products/api`) return every matching document; do not change their response shape without the user's decision.
+- Use projections (`select`, `$project`) and `lean()` when documents do not need hydration.
+- Avoid N+1 queries: batch with `$in`, an aggregation, or a single `populate`.
+- Set `maxTimeMS` on heavy queries and aggregations.
+- In-memory caches need a TTL and a maximum number of entries, with one key per entity. Never cache session-bound data or a token-bound repository.
+- Use timeouts and bounded retries only for transient failures.
+- When you find an optimization (query, index, or cost), propose it with its impact, effort, and risk instead of applying it unasked.
