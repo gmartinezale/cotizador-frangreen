@@ -133,23 +133,22 @@ export default class FetchService {
   }
 
   /**
-   * Gets an server instance of the FetchService class and adds the token to the headers.
-   * If no instance exists, creates a new one.
+   * Creates a new, uncached server instance with the request's session token in
+   * its cookie header. It must never reuse or mutate the shared singleton:
+   * concurrent server renders would otherwise share (and overwrite) the cookie.
    * @param {string} token - token to include on the auth header
    * @returns {FetchService}
    */
   static _getServerInstance(token?: string): FetchService {
-    if (!this._instance) {
-      this._instance = new this();
-    }
-    this._instance.setAuthHeader(token);
-
-    return this._instance;
+    const instance = new this();
+    instance.setAuthHeader(token);
+    return instance;
   }
 
   /**
    * Convenience method to get an instance of the FetchService class that handles an optional jwt param
-   * depending if we are client or server side.
+   * depending if we are client or server side. With a token it returns a fresh
+   * per-call instance; without one it returns the browser singleton.
    * @param {string} token - token to include on the auth header
    * @returns {FetchService}
    */

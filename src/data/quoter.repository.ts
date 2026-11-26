@@ -25,9 +25,11 @@ export class QuoterRepository {
   }
 
   public static instance(token?: string): QuoterRepository {
-    return (
-      this._instance ?? (this._instance = new this(FetchService._get(token)))
-    );
+    // Server renders pass the request token: build a per-call instance so each
+    // request uses its own session cookie. The browser (no token) reuses the
+    // singleton and relies on the same-origin cookie.
+    if (token) return new this(FetchService._get(token));
+    return this._instance ?? (this._instance = new this(FetchService._get()));
   }
 
   saveQuoter(body: any): Promise<{ success: boolean; quoterNumber: number }> {
