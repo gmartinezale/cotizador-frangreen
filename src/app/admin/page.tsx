@@ -4,10 +4,20 @@ import QuoterDashboard from "@/components/template/Dashboard/QuoterDashboard";
 import SkeletonDashboard from "@/components/template/Dashboard/SkeletonDashboard";
 import { QuoterRepository } from "@/data/quoter.repository";
 import { Quoter } from "@/entities/Quoter";
+import { safeErrorLog } from "@/lib/security";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 
-async function QuoterDashboardWrapper() {
+type DashboardColumns = {
+  quotersPending: Quoter[];
+  quotersPayment: Quoter[];
+  quotersProcess: Quoter[];
+  quotersCompleted: Quoter[];
+};
+
+// Data loading stays inside try/catch; JSX is built outside it, because a
+// try/catch around JSX does not catch errors thrown while rendering.
+async function loadDashboardColumns(): Promise<DashboardColumns | null> {
   try {
     const cookiesStore = await cookies();
     const token = cookiesStore.get("session")?.value;
@@ -18,30 +28,32 @@ async function QuoterDashboardWrapper() {
       quotersPayment,
       quotersProcess,
       quotersCompleted,
-    }: {
-      success: boolean;
-      quotersPending: Quoter[];
-      quotersPayment: Quoter[];
-      quotersProcess: Quoter[];
-      quotersCompleted: Quoter[];
-    } = await repository.getQuoters();
+    }: DashboardColumns & { success: boolean } = await repository.getQuoters();
 
     if (!success) {
       throw new Error("Error getting quoters");
     }
 
-    return (
-      <QuoterDashboard
-        quotersPending={quotersPending}
-        quotersPayment={quotersPayment}
-        quotersProcess={quotersProcess}
-        quotersCompleted={quotersCompleted}
-      />
-    );
+    return { quotersPending, quotersPayment, quotersProcess, quotersCompleted };
   } catch (error) {
-    console.error("Error in QuoterDashboardWrapper:", error);
-    return <div className="text-red-500">Failed to load dashboard data.</div>;
+    safeErrorLog("Error in QuoterDashboardWrapper", error);
+    return null;
   }
+}
+
+async function QuoterDashboardWrapper() {
+  const columns = await loadDashboardColumns();
+
+  if (!columns) {
+    return (
+      <div className="text-red-500">
+        No se pudieron cargar las cotizaciones. Recarga la página para
+        intentarlo de nuevo.
+      </div>
+    );
+  }
+
+  return <QuoterDashboard {...columns} />;
 }
 
 export default async function DashboardPage() {

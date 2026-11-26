@@ -62,8 +62,7 @@ function resolveMultiplier(product: ProductsQuoter): number {
   const doc = product.product;
   if (typeof doc === "object" && doc !== null) {
     const types = (doc as any).types as
-      | Array<{ description: string; multiplier?: number }>
-      | undefined;
+      Array<{ description: string; multiplier?: number }> | undefined;
     const matched = types?.find(
       (t) => t.description === product.productType?.description,
     );

@@ -8,7 +8,8 @@ import { redirect } from "next/navigation";
 import { checkRateLimit, getClientIP, safeErrorLog } from "@/lib/security";
 
 const loginSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email." }).trim(),
+  // Zod 4 runs `trim` in declaration order, so it must come before `email`.
+  email: z.string().trim().email({ message: "Please enter a valid email." }),
   password: z
     .string()
     .min(6, { message: "Password must be at least 6 characters long" })

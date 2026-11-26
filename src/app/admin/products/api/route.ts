@@ -24,8 +24,8 @@ const ProductTypeSchema = z
       .min(1, "El multiplicador debe ser mayor o igual a 1")
       .optional(),
     price: z.number().optional(),
-    finishes: z.array(ProductPriceSchema).default([]).optional(),
-    extras: z.array(ProductPriceSchema).default([]).optional(),
+    finishes: z.array(ProductPriceSchema).optional(),
+    extras: z.array(ProductPriceSchema).optional(),
   })
   .refine(
     (data) => {
@@ -44,7 +44,7 @@ const ProductTypeSchema = z
 const CreateProductSchema = z.object({
   name: z.string().min(1, "El nombre es requerido"),
   types: z.array(ProductTypeSchema).min(1, "Debe agregar al menos un tipo"),
-  extras: z.array(ProductPriceSchema).default([]).optional(),
+  extras: z.array(ProductPriceSchema).optional(),
   stock: z.number().min(0, "El stock debe ser mayor o igual a 0").optional(),
   minPurchase: z
     .number()
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
         JSON.stringify({
           success: false,
           message: "Datos inválidos",
-          errors: validationResult.error.errors,
+          errors: validationResult.error.issues,
         }),
         { status: 400 },
       );
@@ -173,7 +173,7 @@ export async function PUT(request: Request) {
         JSON.stringify({
           success: false,
           message: "Datos inválidos",
-          errors: validationResult.error.errors,
+          errors: validationResult.error.issues,
         }),
         { status: 400 },
       );

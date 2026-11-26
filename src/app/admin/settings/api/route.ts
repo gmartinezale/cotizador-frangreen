@@ -55,7 +55,7 @@ export async function PUT(request: Request) {
         {
           success: false,
           msg: "Error en los parámetros",
-          errors: result.error.errors,
+          errors: result.error.issues,
         },
         { status: 400 },
       );

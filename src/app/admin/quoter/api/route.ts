@@ -231,7 +231,7 @@ export async function POST(request: Request) {
         JSON.stringify({
           success: false,
           msg: "Error en los parámetros",
-          errors: validation.error.errors,
+          errors: validation.error.issues,
         }),
         {
           status: 400,
@@ -640,7 +640,7 @@ export async function PATCH(request: Request) {
           JSON.stringify({
             success: false,
             message: "Parámetros inválidos",
-            errors: validation.error.errors,
+            errors: validation.error.issues,
           }),
           { status: 400 },
         );

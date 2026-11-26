@@ -233,9 +233,10 @@ describe("checkRateLimit", () => {
       count: 1,
     } as never);
     await checkRateLimit("api:test", { windowMs: 30000, maxRequests: 3 });
-    const call = vi.mocked(RateLimitModel.findOneAndUpdate).mock.calls[0];
+    const [, update] = vi.mocked(RateLimitModel.findOneAndUpdate).mock.calls[0];
+    if (!update) throw new Error("findOneAndUpdate was called without update");
     // resetAt should be approximately 30s from now
-    const setOnInsert = call[1].$setOnInsert as { resetAt: Date };
+    const setOnInsert = update.$setOnInsert as { resetAt: Date };
     expect(setOnInsert.resetAt.getTime()).toBeGreaterThan(Date.now() + 29000);
     expect(setOnInsert.resetAt.getTime()).toBeLessThan(Date.now() + 31000);
   });

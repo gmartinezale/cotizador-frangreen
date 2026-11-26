@@ -1,5 +1,3 @@
-/* eslint-disable react-hooks/rules-of-hooks */
-
 // export const theme = createTheme({
 //   palette: {
 //     mode: "dark", //set the default theme mode to dark
