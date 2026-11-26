@@ -30,9 +30,11 @@ Known verification baseline (checked 2026-11-26):
 - `pnpm test`: 6 files, 78 tests pass.
 - `pnpm lint`: 0 errors, 17 warnings (unused imports and unused `catch` bindings). Do not report pre-existing warnings as regressions.
 - `pnpm build`: passes.
-- `pnpm exec tsc --noEmit`: fails with TS2532 at `src/tests/security.test.ts:238`; do not attribute that failure to an unrelated change.
+- `pnpm exec tsc --noEmit`: fails with TS2532 at `src/tests/security.test.ts:238`; do not attribute that failure to an unrelated change. A TS2307 in `.next/dev/types/validator.ts` about a page that no longer exists is stale dev output; the next `pnpm dev` regenerates it.
 
-ESLint uses the flat configuration in `eslint.config.mjs`. `.eslintrc.json` is legacy and ignored by ESLint 9; do not edit it to change lint behavior. `README.md` is partly outdated (it mentions Tailwind 3, pnpm 9, React Compiler, and NextAuth as the auth system); trust this guide and `package.json` over it.
+Before running `pnpm dev`, `pnpm seed`, or anything that writes to MongoDB, check which database `MONGO_DB_URI` points to without printing the value. A local `.env` may point to production; do not use it for experiments.
+
+ESLint uses the flat configuration in `eslint.config.mjs`. `.eslintrc.json` is legacy and ignored by ESLint 9; do not edit it to change lint behavior. `README.md` is the Spanish setup guide for people; keep it in step with commands and environment variables, and treat this guide as authoritative when they differ.
 
 pnpm delays newly released packages for seven days and rejects dependency provenance downgrades (`pnpm-workspace.yaml`). Trust downgrades are checked for packages released within 30 days, allowing older ecosystem packages that predate provenance support. Update security fixes before relying on that delay; do not bypass it without recording why. Tooling added under this policy must use a mature exact release until a newer release reaches the threshold; do not run `npx <pkg>@latest`.
 
@@ -61,6 +63,11 @@ The issues found in the 2026-11-26 review are fixed, each with a test. What rema
 - **Data edited before the multiplier fix.** Quotations saved through `EDIT_QUOTER` before `basePopulateQuoter()` projected `products.multiplier` were stored with `multiplier: 1`. Displays fall back to the catalogue type for those lines. No data migration was run; do not run one without the user's decision.
 - **`MARK_PAID` under concurrency.** It checks `PENDIENTE` before incrementing `Sequence` and updates conditionally on `{ _id, status: "PENDIENTE" }`, so a repeated request cannot overwrite `orderNumber`. Two requests that pass the status check at the same moment still consume two `Sequence` values; only the first sets `orderNumber`.
 - **`GET /api/quoter/[quoterNumber]`** now requires a session, but nothing in the repository calls it. Do not add consumers; removing it needs the user's decision.
+
+Smaller UI items found while fixing the mobile menu, not fixed:
+
+- **Scroll stays locked after resizing.** `layouts/sidebar.tsx` sets `document.body.style.overflow = "hidden"` while `mobileOpen` is true. If the window grows to `lg` with the drawer open, the drawer hides but the page cannot scroll until Escape closes it.
+- **English copy in the admin shell.** The mobile drawer title reads "Quoter Online", and the theme and logout buttons in `layouts/header.tsx` have English `aria-label`s.
 
 ## Caution: unconfirmed / legacy code
 
